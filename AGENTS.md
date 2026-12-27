@@ -45,9 +45,9 @@
 ## 排程
 
 - 主要排程：GitHub Actions `.github/workflows/daily-update.yml`，每天澳門時間 09:00（UTC cron `0 1 * * *`）抓取、commit 並 push 到 `main`，觸發 Pages 重建。
-- 密碼驗證用 `auth.json` 內的固定 salt 與 PBKDF2-HMAC-SHA256 雜湊（310000 次）比對，檔案內沒有明文密碼；Actions 與本機產生頁面都只需讀這個檔，不需要任何 secret。
-- 改密碼：`python fetch_mdaily.py --set-password "新密碼"`（省略值時讀環境變數 `MDAILY_PASSWORD`），會重寫 `auth.json`，之後提交即可。
-- `.mdaily_password`（不進 git）只在 `auth.json` 不存在時作為一次性 bootstrap，正常情況不會被讀取。
+- 密碼驗證用 `auth.json` 內的固定 salt 與 PBKDF2-HMAC-SHA256 雜湊（310000 次）比對，檔案內沒有明文密碼與備註欄位；Actions 與本機產生頁面都只需讀這個檔，不需要任何 secret。
+- `fetch_mdaily.py` 只讀取 `auth.json`，不產生任何雜湊；產生或更換雜湊的工具是本機專用 `make_auth.py`，已列入 `.gitignore`，不得提交。
+- 改密碼：在本機執行 `python make_auth.py`（互動輸入，或 `make_auth.py "新密碼"`、環境變數 `MDAILY_PASSWORD`），會重寫 `auth.json`，之後提交即可。
 - 本機批次檔：`run_mdaily.bat`（抓取後若為 git 倉庫會自動 commit 並同步）；`setup_schedule.bat` 為選用的 Windows 工作排程，名稱 `MDaily2026-AutoUpdate`，每天 09:00。
 - 執行紀錄：`run_log.txt`（不進 git）
 

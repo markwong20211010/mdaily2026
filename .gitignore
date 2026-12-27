@@ -13,3 +13,6 @@ Thumbs.db
 
 # 本機開發記錄（GitHub 上的 README.md 為三語版權聲明）
 DEVNOTES.md
+
+# 本機專用：產生 auth.json 的密碼雜湊工具，不進 git
+make_auth.py

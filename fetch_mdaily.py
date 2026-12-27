@@ -1,10 +1,8 @@
 import argparse
-import base64
 import hashlib
 import json
 import os
 import re
-import secrets
 import shutil
 import struct
 import sys
@@ -22,8 +20,6 @@ DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
 LEGACY_CACHE_FILE = os.path.join(DATA_DIR, "memory.json")
 HTML_FILE = os.path.join(SCRIPT_DIR, "index.html")
-AUTH_PASSWORD_ENV = "MDAILY_PASSWORD"
-AUTH_PASSWORD_FILE = ".mdaily_password"
 AUTH_CONFIG_FILE = "auth.json"
 AUTH_TTL_DAYS = 7
 AUTH_PBKDF2_ITERATIONS = 310000
@@ -49,15 +45,11 @@ def log(message):
     print(message, flush=True)
 
 
-def derive_auth_hash(salt, password, iterations=AUTH_PBKDF2_ITERATIONS):
-    digest = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, iterations, dklen=32
-    )
-    return base64.b64encode(digest).decode("ascii")
-
-
 def load_auth_config():
-    """讀取 auth.json（只含 salt 與加鹽雜湊，不含明文密碼）。"""
+    """讀取 auth.json（只含 salt 與加鹽雜湊，不含明文密碼）。
+
+    auth.json 由本機專用工具 make_auth.py 產生，本程式只讀取、不產生任何雜湊。
+    """
     path = os.path.join(SCRIPT_DIR, AUTH_CONFIG_FILE)
     if not os.path.exists(path):
         return None
@@ -78,76 +70,17 @@ def load_auth_config():
     return {"salt_b64": salt_b64, "hash_b64": hash_b64, "iterations": iterations}
 
 
-def save_auth_config(salt_b64, hash_b64, iterations=AUTH_PBKDF2_ITERATIONS):
-    path = os.path.join(SCRIPT_DIR, AUTH_CONFIG_FILE)
-    payload = {
-        "algorithm": "PBKDF2-HMAC-SHA256",
-        "iterations": iterations,
-        "salt_b64": salt_b64,
-        "hash_b64": hash_b64,
-        "updated_at": datetime.now().isoformat(timespec="seconds"),
-        "note": "只存放加鹽雜湊，不存放密碼明文；改密碼請執行 fetch_mdaily.py --set-password",
-    }
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=2)
-        handle.write("\n")
-
-
 def get_auth_credentials():
-    """回傳 (salt_b64, hash_b64, iterations)。
-
-    優先使用 auth.json 內既有的加鹽雜湊，如此產生頁面與 Actions 執行都不需要密碼明文；
-    只有在 auth.json 不存在時，才以環境變數或 .mdaily_password 的明文派生一次並寫入 auth.json。
-    """
+    """回傳 (salt_b64, hash_b64, iterations)；auth.json 不存在時回傳 None。"""
     config = load_auth_config()
-    if config:
-        return config["salt_b64"], config["hash_b64"], config["iterations"]
-
-    password = os.environ.get(AUTH_PASSWORD_ENV, "").strip()
-    if not password:
-        secret_path = os.path.join(SCRIPT_DIR, AUTH_PASSWORD_FILE)
-        if os.path.exists(secret_path):
-            try:
-                with open(secret_path, "r", encoding="utf-8") as handle:
-                    password = handle.read().strip()
-            except Exception as error:
-                log("讀取本機密碼檔失敗: {}".format(error))
-    if not password:
+    if not config:
         return None
-
-    salt = secrets.token_bytes(16)
-    salt_b64 = base64.b64encode(salt).decode("ascii")
-    hash_b64 = derive_auth_hash(salt, password)
-    save_auth_config(salt_b64, hash_b64, AUTH_PBKDF2_ITERATIONS)
-    log("已由明文密碼建立 {}（只寫入加鹽雜湊）".format(AUTH_CONFIG_FILE))
-    return salt_b64, hash_b64, AUTH_PBKDF2_ITERATIONS
-
-
-def set_password(password):
-    password = (password or "").strip()
-    if not password:
-        log("密碼不可為空")
-        return 1
-    salt = secrets.token_bytes(16)
-    salt_b64 = base64.b64encode(salt).decode("ascii")
-    hash_b64 = derive_auth_hash(salt, password)
-    save_auth_config(salt_b64, hash_b64, AUTH_PBKDF2_ITERATIONS)
-    log("已更新 {}：只寫入加鹽雜湊（PBKDF2-HMAC-SHA256，{} 次）".format(
-        AUTH_CONFIG_FILE, AUTH_PBKDF2_ITERATIONS))
-    log("下次產生頁面或執行 Actions 時即使用新雜湊驗證。")
-    return 0
+    return config["salt_b64"], config["hash_b64"], config["iterations"]
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="抓取澳門日報指定日期版面")
     parser.add_argument("--date", help="日期，格式 YYYY-MM-DD；未指定時使用澳門時區今天")
-    parser.add_argument(
-        "--set-password",
-        nargs="?",
-        const="",
-        metavar="PASSWORD",
-        help="以指定密碼重新產生 auth.json 的加鹽雜湊後結束（不抓取）；省略值時讀取環境變數 MDAILY_PASSWORD",
-    )
     return parser.parse_args()
 
 
@@ -387,7 +320,7 @@ def generate_html(target_date, editions):
     if credentials:
         auth_salt_b64, auth_hash_b64, auth_iterations = credentials
     else:
-        log("未設定密碼（缺少 {} 且無明文來源），本次輸出不含密碼閘門".format(
+        log("未找到 {}，本次輸出不含密碼閘門（如需密碼閘門，在本機執行 make_auth.py）.".format(
             AUTH_CONFIG_FILE))
         auth_salt_b64 = ""
         auth_hash_b64 = ""
@@ -819,9 +752,6 @@ self.addEventListener('fetch',e=>{
 
 def main():
     args = parse_args()
-    if args.set_password is not None:
-        password = args.set_password or os.environ.get(AUTH_PASSWORD_ENV, "")
-        return set_password(password)
     target_date = get_target_date(args.date)
     os.makedirs(DATA_DIR, exist_ok=True)
     cache = load_cache()
