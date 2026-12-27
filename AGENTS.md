@@ -108,3 +108,10 @@ cd /d C:\src\gitprojects\mdaily2026
 
 - 修 bug：`openEditionSheet()` 原本用 `renderSheet(editionIndex)`（進入 dialog 時的卡片版面），所以「下一版」跳到 A02、選完文章再開 sheet 會被打回 A01。現在改為 `renderSheet(currentEdition)`，`currentEdition` 由 `renderSheet()` 更新，同一篇閱讀期間記住最後看過的版面。
 - 左滑返回：dialog 上以 `pointerdown/pointerup` 偵測 `pointerType` 為 `touch`/`pen` 的水平左滑（`deltaX < -70`、水平位移 > 垂直 1.6 倍、900ms 內）；sheet 開著時左滑先關 sheet，否則呼叫 `closeArticleDialog()`（與 ← 返回 一致）。dialog 加 `touch-action:pan-y`，避免橫向手勢被原生滾動取消。滑鼠拖曳不會觸發。
+### 左滑返回（已改為 touch 事件 + 跟手動畫，取代上段 pointer 寫法）
+
+- 改用 `touchstart/touchmove/touchend`（`pointerup` 在真機上常因原生滾動被 `pointercancel` 吃掉，這是以往「左滑沒效果」的原因）；`touchmove` 用 `{passive:false}`，判定為橫向後才 `preventDefault()`。
+- 判定：單指、`|deltaX| > 12` 起判、`|deltaX| > |deltaY| * 1.2` 才進入滑動模式；縱向為主的滑動直接放棄且不位移，避免干擾閱讀滾動。
+- 跟手回饋：`dialog.style.transform = translateX(deltaX)`（右滑橡筋上限 28px），放手時 `deltaX < -90` 或速度 `< -0.5px/ms` → `translateX(-100%)` 並在 210ms 後 `close()`；否則 `translateX(0)` 彈回。
+- sheet 開著時不觸發（交給 sheet 自己的拖曳與關閉）。
+- 動畫時間常數：離開 `.22s ease-out`、彈回 `.24s cubic-bezier(.32,.72,0,1)`。
