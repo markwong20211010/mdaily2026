@@ -6,8 +6,10 @@
 
 ## 固定事實
 
-- 專案根目錄：`E:\sam\python-project\news\mdaily2026`
-- Python 環境：`E:\sam\python-project\.venv\Scripts\python.exe`
+- 專案根目錄：`C:\src\gitprojects\mdaily2026`
+- Python 環境：`C:\Application\python\python.exe`（已安裝 requests、beautifulsoup4，見 `requirements.txt`）
+- GitHub 倉庫：`https://github.com/markwong20211010/mdaily2026`（公開，main 分支由 GitHub Pages 發佈）
+- 線上網址：`https://markwong20211010.github.io/mdaily2026/`
 - 網站版面入口：`https://www.macaodaily.com/column/YYYYMM/DD/colA01.html`
 - 澳門時區：`Asia/Macau`
 - 新聞目錄來源：`.macao-toc-all .macao-toc-item`
@@ -42,31 +44,30 @@
 
 ## 排程
 
-- 每日更新批次檔：`run_mdaily.bat`
-- 排程設定批次檔：`setup_schedule.bat`
-- 工作排程名稱：`MDaily2026-AutoUpdate`
-- 預設執行時間：每天 09:00
-- 執行紀錄：`run_log.txt`
+- 主要排程：GitHub Actions `.github/workflows/daily-update.yml`，每天澳門時間 09:00（UTC cron `0 1 * * *`）抓取、commit 並 push 到 `main`，觸發 Pages 重建。
+- 工作流需要的密碼來自 repository secret `MDAILY_PASSWORD`；本機則讀取被忽略的 `.mdaily_password` 檔或同名環境變數。不得把密碼明文寫回程式碼或提交進 git。
+- 本機批次檔：`run_mdaily.bat`（抓取後若為 git 倉庫會自動 commit 並同步）；`setup_schedule.bat` 為選用的 Windows 工作排程，名稱 `MDaily2026-AutoUpdate`，每天 09:00。
+- 執行紀錄：`run_log.txt`（不進 git）
 
 ## 常用指令
 
 抓取今天：
 
 ```bat
-"E:\sam\python-project\.venv\Scripts\python.exe" "E:\sam\python-project\news\mdaily2026\fetch_mdaily.py"
+"C:\Application\python\python.exe" "C:\src\gitprojects\mdaily2026\fetch_mdaily.py"
 ```
 
 補抓指定日期：
 
 ```bat
-"E:\sam\python-project\.venv\Scripts\python.exe" "E:\sam\python-project\news\mdaily2026\fetch_mdaily.py" --date 2026-12-27
+"C:\Application\python\python.exe" "C:\src\gitprojects\mdaily2026\fetch_mdaily.py" --date 2026-12-27
 ```
 
 本機驗證：
 
 ```bat
-cd /d E:\sam\python-project\news\mdaily2026
-"E:\sam\python-project\.venv\Scripts\python.exe" -m http.server 8086
+cd /d C:\src\gitprojects\mdaily2026
+"C:\Application\python\python.exe" -m http.server 8086
 ```
 
 ## 修改規則
