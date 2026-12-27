@@ -424,8 +424,15 @@ def generate_html(target_date, editions):
 <meta name="theme-color" content="#174a73">
 <title>澳門日報 {date}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
+<meta name="application-name" content="澳門日報">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="澳門日報">
+<meta name="format-detection" content="telephone=no">
 <script>
 (function(){{
  try{{if(Number(localStorage.getItem('mdaily2026_gate_until')||0)>Date.now())document.documentElement.classList.add('gate-ok')}}catch(error){{}}
@@ -455,7 +462,13 @@ html.gate-ok #gateOverlay{{display:none}}
 .preview-dialog::backdrop{{background:rgba(15,35,50,.65)}}
 .preview-toolbar{{height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px 8px;color:var(--ink)}}.preview-toolbar h2{{font-size:16px;margin:0;flex:1}}.preview-zoom-controls{{display:flex;align-items:center;gap:5px}}.preview-zoom-controls button,.preview-close{{border:0;border-radius:7px;min-width:34px;height:32px;background:#edf1f4;color:#334;font-size:16px;cursor:pointer}}.preview-close{{border-radius:50%;font-size:20px}}
 .preview-image-wrap{{height:calc(100% - 42px);display:flex;align-items:center;justify-content:center;overflow:auto;background:#f4f6f8;overscroll-behavior:contain;touch-action:none}}.preview-image-wrap img{{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(1);transform-origin:center;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:grab}}
-.install{{position:fixed;right:16px;bottom:16px;border:0;border-radius:22px;padding:11px 16px;background:#174a73;color:white;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;z-index:30}}.install.show{{display:block}}
+.install{{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px;padding:11px 16px;background:#174a73;color:white;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;z-index:30}}.install.show{{display:block}}
+.install-help{{width:min(92vw,420px);border:0;border-radius:16px;padding:22px;background:white;box-shadow:0 12px 48px rgba(0,0,0,.28)}}
+.install-help::backdrop{{background:rgba(15,35,50,.55)}}
+.install-help h2{{font-size:19px;margin:0 0 6px;color:#18314a}}
+.install-help-note{{margin:0 0 14px;color:#71808c;font-size:13px;line-height:1.6}}
+.install-help ol{{margin:0 0 16px;padding-left:20px;color:#314555;font-size:14px;line-height:1.75}}
+.install-help button{{width:100%;padding:12px;border:0;border-radius:9px;background:#174a73;color:white;font-size:15px;font-weight:700}}
 .article-appbar{{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:white;border-bottom:1px solid #ddd}}
 .article-appbar button{{border:0;background:none;color:#174a73;padding:8px;border-radius:8px;font-size:15px}}
 .floating-actions{{position:fixed;inset:0;z-index:45;pointer-events:none}}
@@ -487,6 +500,16 @@ html.gate-ok #gateOverlay{{display:none}}
 <main class="mobile"><header class="mobile-header"><h1>澳門日報</h1><time>發報日期：{date}</time></header>{cards_html}</main>
 <dialog class="preview-dialog" id="editionPreviewDialog"><div class="preview-toolbar"><h2 id="editionPreviewTitle"></h2><div class="preview-zoom-controls"><button type="button" id="zoomOutPreview" aria-label="縮小">−</button><button type="button" id="resetPreviewZoom">適合</button><button type="button" id="zoomInPreview" aria-label="放大">+</button></div><button class="preview-close" id="closeEditionPreview" aria-label="關閉預覽">×</button></div><div class="preview-image-wrap"><img id="editionPreviewImage" alt="報紙版面預覽"></div></dialog>
 <button class="install" id="installBtn">安裝 App</button>
+<dialog class="install-help" id="installHelpDialog">
+ <h2>把「澳門日報」加到手機主畫面</h2>
+ <p class="install-help-note">安裝後可全螢幕閱讀，並可離線開啟最近抓取的內容。</p>
+ <ol>
+  <li><b>iPhone／iPad</b>：用 Safari 開啟本頁 → 按下方「分享」圖示 → 選「加入主畫面」→ 按「加入」。</li>
+  <li><b>Android</b>：用 Chrome 開啟 → 右上角「⋮」→ 選「安裝應用程式」或「加到主畫面」。</li>
+  <li><b>電腦</b>：Chrome／Edge 網址列右側的安裝圖示，或本頁右下角「安裝 App」。</li>
+ </ol>
+ <button type="button" id="closeInstallHelp">知道了</button>
+</dialog>
 <script>
 const editionQuickData={edition_quick_data};
 const editionPreviewDialog=document.getElementById('editionPreviewDialog');
@@ -590,8 +613,25 @@ document.getElementById('gateForm').addEventListener('submit',async event=>{{
 }});
 let deferredPrompt;
 const install=document.getElementById('installBtn');
-window.addEventListener('beforeinstallprompt',e=>{{e.preventDefault();deferredPrompt=e;install.classList.add('show')}});
-install.addEventListener('click',async()=>{{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;install.classList.remove('show')}});
+const installHelp=document.getElementById('installHelpDialog');
+const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function openInstallHelp(){{if(installHelp)installHelp.showModal()}}
+if(!isStandalone&&isIOS)install.classList.add('show');
+window.addEventListener('beforeinstallprompt',event=>{{event.preventDefault();deferredPrompt=event;if(!isStandalone)install.classList.add('show')}});
+window.addEventListener('appinstalled',()=>{{deferredPrompt=null;install.classList.remove('show')}});
+install.addEventListener('click',async()=>{{
+ if(!deferredPrompt){{openInstallHelp();return}}
+ const prompt=deferredPrompt;deferredPrompt=null;
+ prompt.prompt();
+ const choice=await prompt.userChoice;
+ if(choice&&choice.outcome==='accepted')install.classList.remove('show');
+}});
+if(installHelp){{
+ const closeInstallHelp=document.getElementById('closeInstallHelp');
+ if(closeInstallHelp)closeInstallHelp.addEventListener('click',()=>installHelp.close());
+ installHelp.addEventListener('click',event=>{{if(event.target===installHelp)installHelp.close()}});
+}}
 document.querySelectorAll('.article-link').forEach(button=>button.addEventListener('click',()=>{{
 document.querySelectorAll('.article-link').forEach(b=>b.classList.remove('active'));
 document.querySelectorAll('.article-panel').forEach(p=>p.classList.remove('active'));
@@ -693,20 +733,41 @@ def png_chunk(chunk_type, data):
     return chunk + struct.pack(">I", zlib.crc32(chunk_type + data) & 0xFFFFFFFF)
 
 
-def make_icon(size, path):
-    background = (23, 74, 115)
-    foreground = (255, 255, 255)
+def make_icon(size, path, inset=0.0):
+    """產生方形 PNG 圖示：藍底加白色報紙版面圖案。
+
+    inset：圖案四周留白比例；maskable 需要安全區，避免被裁成圓形時切掉圖案。
+    底色一律不透明，因為 iOS 的 apple-touch-icon 不接受透明底。
+    """
+    background = (23, 74, 115, 255)
+    paper = (255, 255, 255, 255)
+    masthead = (23, 74, 115, 255)
+    rule = (170, 182, 192, 255)
+    margin = inset * size
+    box = size - margin * 2
+    radius = 0.07
+    rules = ((0.40, 0.64), (0.48, 0.64), (0.56, 0.64), (0.64, 0.34))
+    rule_height = 0.045
     raw = bytearray()
-    margin = int(size * 0.15)
     for y in range(size):
         raw.append(0)
+        v = (y + 0.5 - margin) / box
         for x in range(size):
-            inside = margin <= x < size - margin and margin <= y < size - margin
-            if inside:
-                stripe = abs((x - margin) - (y - margin)) < max(2, size // 30)
-                raw.extend(foreground if stripe else background)
-            else:
-                raw.extend((0, 0, 0, 0))
+            u = (x + 0.5 - margin) / box
+            pixel = background
+            if 0.0 <= u < 1.0 and 0.0 <= v < 1.0 and 0.10 <= u < 0.90 and 0.14 <= v < 0.86:
+                cx = min(max(u, 0.10 + radius), 0.90 - radius)
+                cy = min(max(v, 0.14 + radius), 0.86 - radius)
+                if (u - cx) ** 2 + (v - cy) ** 2 <= radius * radius:
+                    pixel = paper
+                    if 0.18 <= u < 0.82 and 0.22 <= v < 0.32:
+                        pixel = masthead
+                    else:
+                        for rule_top, rule_width in rules:
+                            if rule_top <= v < rule_top + rule_height and 0.18 <= u < 0.18 + rule_width:
+                                pixel = rule
+                                break
+            raw.extend(pixel)
     signature = b"\x89PNG\r\r\n\x1a\n"
     signature = b"\x89PNG\r\n\x1a\n"
     png = signature
@@ -720,30 +781,41 @@ def make_icon(size, path):
 def generate_pwa():
     make_icon(192, os.path.join(SCRIPT_DIR, "icon-192.png"))
     make_icon(512, os.path.join(SCRIPT_DIR, "icon-512.png"))
+    make_icon(512, os.path.join(SCRIPT_DIR, "icon-maskable-512.png"), inset=0.13)
+    make_icon(180, os.path.join(SCRIPT_DIR, "apple-touch-icon-180.png"))
     manifest = {
+        "id": "./",
         "name": "澳門日報",
         "short_name": "澳門日報",
-        "description": "澳門日報按日期版面閱讀",
+        "description": "澳門日報按日期版面閱讀：版面目錄、內文與版面預覽",
         "start_url": "./index.html",
         "scope": "./",
         "display": "standalone",
+        "display_override": ["standalone", "minimal-ui"],
+        "orientation": "any",
         "background_color": "#f4f6f8",
         "theme_color": "#174a73",
         "lang": "zh-Hant-MO",
+        "dir": "ltr",
+        "categories": ["news", "books"],
+        "prefer_related_applications": False,
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": "apple-touch-icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any"},
         ],
     }
     with open(os.path.join(SCRIPT_DIR, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, ensure_ascii=False, indent=2)
-    sw = """const CACHE='mdaily2026-v1';
-const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+        handle.write("\n")
+    sw = """const CACHE='mdaily2026-v2';
+const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon-180.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))).then(()=>self.clients.claim()))));
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
- e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request)));
+ e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{});return r}).catch(()=>caches.match(e.request).then(hit=>hit||caches.match('./index.html'))));
 });
 """
     with open(os.path.join(SCRIPT_DIR, "sw.js"), "w", encoding="utf-8") as handle:

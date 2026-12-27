@@ -1,13 +1,25 @@
 {
+  "id": "./",
   "name": "澳門日報",
   "short_name": "澳門日報",
-  "description": "澳門日報按日期版面閱讀",
+  "description": "澳門日報按日期版面閱讀：版面目錄、內文與版面預覽",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#f4f6f8",
   "theme_color": "#174a73",
   "lang": "zh-Hant-MO",
+  "dir": "ltr",
+  "categories": [
+    "news",
+    "books"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "icon-192.png",
@@ -19,7 +31,19 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
