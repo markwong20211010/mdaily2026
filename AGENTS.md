@@ -93,3 +93,9 @@ cd /d C:\src\gitprojects\mdaily2026
 - `summarize_mdaily.py` 讀 `data/article_cache.json`、呼叫 OpenAI 兼容 `chat/completions`、寫 `data/summaries.json`；金鑰只經環境變數或 repo secret `MDAILY_LLM_TOKEN` 傳入。
 - 沒有摘要時 `<body data-summary="0">`，兩個按鈕保持隱藏；有摘要才顯示，內容由 `fetch_mdaily.py` 寫入每篇文章的 `.article-summary`。
 - 按鈕位置不可隨意改：desktop `#summaryBtn` 固定 `left:356px`（側欄 340 + 16，即內容容器左下角）；mobile `#summaryBtnMobile` 放在文章 dialog 的 `.floating-actions` 內 `left:16px`（螢幕左下角）。
+## 手機版「本版其他新聞」bottom sheet
+
+- 由 `#openEditionSheet` 開啟：`backdrop.classList.add('open')` 後全靠 CSS 過渡，不再切換 `display`。
+- 過渡參數不可亂改：`.sheet-backdrop` 用 `opacity .3s` + `visibility 0s linear .3s`（關閉時延遲隱藏），`.bottom-sheet` 用 `transform .3s cubic-bezier(.32,.72,0,1)`，關閉態 `translateY(100%)`、`.open` 時 `translateY(0)`。
+- `.sheet-handle` 與 `.sheet-header` 為拖曳區（`touch-action:none`，各自 `pointerdown/move/up/cancel`）；拖動時 inline `transition:none` + `translateY(delta)` 跟手，放手時 `delta > 高度 25%` 或 `delta > 48px 且速度 > 0.5px/ms` 即關閉，否則彈回。
+- 拖曳區內的 `button`（如關閉 ×）不觸發拖曳；`.sheet-handle::before` 縱向擴大可點範圍，不需改 markup。
