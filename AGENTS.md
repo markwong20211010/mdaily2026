@@ -104,3 +104,7 @@ cd /d C:\src\gitprojects\mdaily2026
 - `.sheet-top`（包住 `.sheet-handle` + `.sheet-header`）是唯一 sticky 容器，`position:sticky; top:0; z-index:3; background:white`；`.bottom-sheet` 的 `padding` 改為 `0 12px …`，上下留白改由 `.sheet-top` 的 `padding-top` 與 `.sheet-list` 的 `padding` 提供，否則 sticky 會出現縫。
 - 拖曳區由 `[sheetHandle, sheetHeader]` 改為 `[sheetHandle, sheetTop]`，`sheet-top` 要保留 `touch-action:none`。
 - 「下一版」按鈕由 `renderSheet()` 在每次重建列表時追加到 `.sheet-list` 最後，文字取自 `editionQuickData[index+1].title` 與篇數；點擊後切換 `card.dataset.target` 到該版第一篇、`showMobileArticle()`、`renderSheet(index+1)`、`sheetPanel.scrollTop=0`，**sheet 保持打開**（可繼續挑文章）。最後一版（C05）不顯示該按鈕。
+### 修正與手勢
+
+- 修 bug：`openEditionSheet()` 原本用 `renderSheet(editionIndex)`（進入 dialog 時的卡片版面），所以「下一版」跳到 A02、選完文章再開 sheet 會被打回 A01。現在改為 `renderSheet(currentEdition)`，`currentEdition` 由 `renderSheet()` 更新，同一篇閱讀期間記住最後看過的版面。
+- 左滑返回：dialog 上以 `pointerdown/pointerup` 偵測 `pointerType` 為 `touch`/`pen` 的水平左滑（`deltaX < -70`、水平位移 > 垂直 1.6 倍、900ms 內）；sheet 開著時左滑先關 sheet，否則呼叫 `closeArticleDialog()`（與 ← 返回 一致）。dialog 加 `touch-action:pan-y`，避免橫向手勢被原生滾動取消。滑鼠拖曳不會觸發。

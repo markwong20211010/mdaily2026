@@ -278,7 +278,7 @@ const panel=document.getElementById(card.dataset.target);
 if(!panel)return;
 const editionIndex=Number(card.dataset.edition);
 const dialog=document.createElement('dialog');
-dialog.style.cssText='width:100vw;max-width:none;height:100vh;max-height:none;margin:0;border:0;padding:0;background:white;overflow:hidden';
+dialog.style.cssText='width:100vw;max-width:none;height:100vh;max-height:none;margin:0;border:0;padding:0;background:white;overflow:hidden;touch-action:pan-y';
 dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-top"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="summary-fab" id="summaryBtnMobile">AI 摘要</button><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div><div class="summary-card" id="summaryCardMobile"><button class="summary-close" id="closeSummaryCardMobile" aria-label="關閉摘要">×</button><div id="summaryCardBodyM"></div></div>';
 document.body.appendChild(dialog);dialog.showModal();
 const mobileArticle=dialog.querySelector('#mobileArticle');
@@ -350,7 +350,7 @@ function renderSheet(index){
 }
 
 function openEditionSheet(){
- renderSheet(editionIndex);
+ renderSheet(currentEdition);
  sheetDragging=false;
  sheetPanel.style.transition='';
  sheetPanel.style.transform='';
@@ -435,11 +435,33 @@ dialog.querySelector('#closeSummaryCardMobile').addEventListener('click',()=>sum
 
 showMobileArticle(card.dataset.target);
 mobileArticle.addEventListener('scroll',updateGoTop,{passive:true});
-dialog.querySelector('#closeArticle').addEventListener('click',()=>{dialog.close();dialog.remove()});
+function closeArticleDialog(){dialog.close();dialog.remove()}
+dialog.querySelector('#closeArticle').addEventListener('click',closeArticleDialog);
 dialog.querySelector('#openEditionSheet').addEventListener('click',openEditionSheet);
 goTopButton.addEventListener('click',()=>{mobileArticle.scrollTo({top:0,behavior:'smooth'})});
 dialog.querySelector('#closeEditionSheet').addEventListener('click',closeEditionSheet);
 backdrop.addEventListener('click',event=>{if(event.target===backdrop)closeEditionSheet()});
+
+let swipeStartX=0,swipeStartY=0,swipeStartT=0,swipeTracking=false;
+dialog.addEventListener('pointerdown',event=>{
+ if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
+ swipeTracking=true;
+ swipeStartX=event.clientX;
+ swipeStartY=event.clientY;
+ swipeStartT=Date.now();
+},{passive:true});
+dialog.addEventListener('pointercancel',()=>{swipeTracking=false},{passive:true});
+dialog.addEventListener('pointerup',event=>{
+ if(!swipeTracking)return;
+ swipeTracking=false;
+ if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
+ const deltaX=event.clientX-swipeStartX;
+ const deltaY=event.clientY-swipeStartY;
+ if(Date.now()-swipeStartT>900)return;
+ if(deltaX>-70||Math.abs(deltaX)<Math.abs(deltaY)*1.6)return;
+ if(backdrop.classList.contains('open')){closeEditionSheet();return;}
+ closeArticleDialog();
+},{passive:true});
 }));
 document.querySelectorAll('img').forEach(img=>{
  img.addEventListener('error',()=>{
