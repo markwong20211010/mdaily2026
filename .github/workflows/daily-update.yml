@@ -24,7 +24,7 @@ jobs:
       MDAILY_SUMMARIZE: ${{ secrets.MDAILY_LLM_TOKEN != '' && '1' || '0' }}
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
       MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
-      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-chat' }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-flash' }}
       MDAILY_LLM_LIMIT: "200"
     steps:
       - name: 取出程式碼

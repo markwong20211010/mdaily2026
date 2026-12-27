@@ -14,7 +14,7 @@ jobs:
     env:
       PYTHONIOENCODING: utf-8
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
-      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'openai/gpt-4o-mini' }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-flash' }}
     steps:
       - name: 取出程式碼
         uses: actions/checkout@v4

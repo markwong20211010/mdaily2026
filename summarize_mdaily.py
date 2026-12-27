@@ -18,7 +18,7 @@
 環境變數：
     MDAILY_LLM_TOKEN     API 金鑰；沒有時直接結束，不會令抓取失敗
     MDAILY_LLM_BASE_URL  預設 https://api.deepseek.com/v1
-    MDAILY_LLM_MODEL     預設 deepseek-chat
+    MDAILY_LLM_MODEL     預設 deepseek-flash
     MDAILY_LLM_LIMIT     單次最多處理篇數，預設 40
 """
 
@@ -38,7 +38,7 @@ CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
 SUMMARY_FILE = os.path.join(DATA_DIR, "summaries.json")
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
-DEFAULT_MODEL = "deepseek-chat"
+DEFAULT_MODEL = "deepseek-flash"
 MAX_CHARS = 1800
 
 SYSTEM_PROMPT = (
