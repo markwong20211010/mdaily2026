@@ -138,7 +138,12 @@ def summarize_one(title, text, token, base_url, model):
     )
     if response.status_code != 200:
         raise RuntimeError("API {}：{}".format(response.status_code, response.text[:200]))
-    body = response.json()
+    try:
+        body = response.json()
+    except Exception:
+        raise RuntimeError("回應不是 JSON（status={} type={}）：{}".format(
+            response.status_code, response.headers.get("content-type"), (response.text or "")[:200]
+        ))
     content = (body.get("choices") or [{}])[0].get("message", {}).get("content", "")
     return normalize(parse_model_json(content))
 
@@ -222,13 +227,52 @@ def run(limit=None, force=False, model=None, base_url=None):
     return added
 
 
+def probe(model=None, base_url=None):
+    """診斷用：發一個最小請求，印出狀態碼、內容類型與回應開頭，方便排查授權問題。"""
+    token = get_token()
+    if not token:
+        log("沒有 token，無法探測")
+        return
+    model = model or os.environ.get("MDAILY_LLM_MODEL") or DEFAULT_MODEL
+    base_url = base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL
+    url = base_url.rstrip("/") + "/chat/completions"
+    log("endpoint={} model={} token_prefix={} token_len={}".format(url, model, token[:4], len(token)))
+    for accept in ("application/vnd.github+json", "application/json"):
+        try:
+            response = requests.post(
+                url,
+                headers={
+                    "Authorization": "Bearer {}".format(token),
+                    "Content-Type": "application/json",
+                    "Accept": accept,
+                },
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": "回覆兩個字：測試"}],
+                    "max_tokens": 20,
+                },
+                timeout=60,
+            )
+            body = response.text or ""
+            log("accept={} status={} type={} url={} len={}".format(
+                accept, response.status_code, response.headers.get("content-type"), response.url, len(body)
+            ))
+            log("body=" + body[:400].replace("\n", " "))
+        except Exception as error:
+            log("accept={} 例外：{}".format(accept, error))
+
+
 def main():
     parser = argparse.ArgumentParser(description="為澳門日報文章產生 AI 摘要")
     parser.add_argument("--limit", type=int, default=None, help="單次最多處理篇數，預設 40")
     parser.add_argument("--force", action="store_true", help="忽略既有摘要，全部重做")
     parser.add_argument("--model", help="覆寫模型名稱")
     parser.add_argument("--base-url", help="覆寫 API base url")
+    parser.add_argument("--probe", action="store_true", help="只發一個測試請求，印出狀態與回應，用來排查授權")
     args = parser.parse_args()
+    if args.probe:
+        probe(model=args.model, base_url=args.base_url)
+        return 0
     try:
         run(limit=args.limit, force=args.force, model=args.model, base_url=args.base_url)
         return 0

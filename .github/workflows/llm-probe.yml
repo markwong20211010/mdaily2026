@@ -1,0 +1,28 @@
+name: 模型連線探測
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONIOENCODING: utf-8
+      MDAILY_LLM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'openai/gpt-4o-mini' }}
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 安裝依賴
+        run: pip install -r requirements.txt
+      - name: 探測
+        run: python summarize_mdaily.py --probe
