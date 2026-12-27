@@ -228,46 +228,48 @@ def run(limit=None, force=False, model=None, base_url=None):
 
 
 def probe(model=None, base_url=None):
-    """診斷用：對幾個候選端點發最小請求，印出狀態、內容類型、回應開頭與關鍵標頭。"""
+    """診斷用：對多個候選請求組合逐一探測，印出狀態、內容類型、回應開頭與標頭。"""
     token = get_token()
     if not token:
         log("沒有 token，無法探測")
         return
     model = model or os.environ.get("MDAILY_LLM_MODEL") or DEFAULT_MODEL
-    primary = base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL
-    bases = [primary]
-    for extra in ("https://models.inference.ai.azure.com",):
-        if extra not in bases:
-            bases.append(extra)
+    base = (base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+    chat = base + "/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "回覆兩個字：測試"}],
+        "max_tokens": 20,
+    }
+    basic = {"Authorization": "Bearer {}".format(token), "Content-Type": "application/json", "Accept": "application/vnd.github+json"}
+    with_version = dict(basic)
+    with_version["X-GitHub-Api-Version"] = "2022-11-28"
+    with_ua = dict(basic)
+    with_ua["User-Agent"] = "mdaily2026/1.0"
+    cases = [
+        ("POST 基本", "POST", chat, basic, payload),
+        ("POST 加 API 版本標頭", "POST", chat, with_version, payload),
+        ("POST 加 User-Agent", "POST", chat, with_ua, payload),
+        ("GET /inference/models", "GET", base + "/inference/models", basic, None),
+        ("GET /catalog/models", "GET", "https://models.github.ai/catalog/models", basic, None),
+        ("GET 根路徑", "GET", base, basic, None),
+    ]
     log("model={} token_prefix={} token_len={}".format(model, token[:4], len(token)))
-    for base in bases:
-        url = base.rstrip("/") + "/chat/completions"
+    for label, method, url, headers, data in cases:
         try:
-            response = requests.post(
-                url,
-                headers={
-                    "Authorization": "Bearer {}".format(token),
-                    "Content-Type": "application/json",
-                    "Accept": "application/vnd.github+json",
-                },
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": "回覆兩個字：測試"}],
-                    "max_tokens": 20,
-                },
-                timeout=60,
-            )
+            if method == "GET":
+                response = requests.get(url, headers=headers, timeout=45)
+            else:
+                response = requests.post(url, headers=headers, json=data, timeout=60)
             body = response.text or ""
-            log("url={} status={} type={} len={}".format(
-                url, response.status_code, response.headers.get("content-type"), len(body)
+            log("[{}] status={} type={} len={} url={}".format(
+                label, response.status_code, response.headers.get("content-type"), len(body), response.url
             ))
-            log("body=" + body[:300].replace("\n", " "))
-            for key in ("x-ratelimit-limit", "x-ratelimit-remaining", "x-github-request-id", "server"):
-                value = response.headers.get(key)
-                if value:
-                    log("  {}={}".format(key, value))
+            log("  body=" + body[:200].replace("\n", " "))
+            if label == "POST 基本":
+                log("  headers=" + "; ".join("{}:{}".format(k, v) for k, v in list(response.headers.items())[:12]))
         except Exception as error:
-            log("url={} 例外：{}".format(url, error))
+            log("[{}] 例外：{}".format(label, type(error).__name__))
 
 
 def main():
