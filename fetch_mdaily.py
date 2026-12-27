@@ -734,15 +734,15 @@ def png_chunk(chunk_type, data):
 
 
 def make_icon(size, path, inset=0.0):
-    """產生方形 PNG 圖示：藍底加白色報紙版面圖案。
+    """產生方形 PNG 圖示：紅色底加白色報紙版面圖案（純 Python 逐像素輸出 PNG，不用 SVG／字型）。
 
     inset：圖案四周留白比例；maskable 需要安全區，避免被裁成圓形時切掉圖案。
     底色一律不透明，因為 iOS 的 apple-touch-icon 不接受透明底。
     """
-    background = (23, 74, 115, 255)
+    background = (176, 27, 38, 255)
     paper = (255, 255, 255, 255)
-    masthead = (23, 74, 115, 255)
-    rule = (170, 182, 192, 255)
+    masthead = (176, 27, 38, 255)
+    rule = (168, 176, 184, 255)
     margin = inset * size
     box = size - margin * 2
     radius = 0.07

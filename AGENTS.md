@@ -39,7 +39,7 @@
 - Bottom Sheet 開啟時應鎖定內容區滾動。
 - 每篇文章 footer 均須保留原文連結及中、英、葡三語版權聲明，桌面與手機閱讀皆顯示。
 - PWA 資源包括 `manifest.json`、`sw.js`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon-180.png`。
-- 圖示由 `make_icon()` 以純 Python 產生（藍底白色報紙版面），底色必須不透明，因為 iOS 的 apple-touch-icon 會把透明底填黑；maskable 圖示要留安全區（`inset=0.13`）。
+- 圖示由 `make_icon()` 以純 Python 逐像素產生 PNG（不用 SVG、不用字型）：**紅底**（RGB 176,27,38）白色報紙版面、紅色報頭、灰色文字行。選紅色是為了與另一個即時新聞 App 的藍色圖示區分，不要改回藍色。底色必須不透明，因為 iOS 的 apple-touch-icon 會把透明底填黑；maskable 圖示要留安全區（`inset=0.13`）。
 - 手機安裝：Chromium 用 `beforeinstallprompt` 顯示「安裝 App」按鈕；iOS 沒有該事件，改用 UA 偵測顯示同一按鈕並開啟安裝說明 dialog（`installHelpDialog`）。已安裝（standalone）時不得顯示該按鈕。
 - PWA 檔案應透過 HTTP 伺服器提供，不建議把 Service Worker 相對於 `file://` 直接期待正常運作。改動快取清單時要同步提升 `sw.js` 的 `CACHE` 版本號。
 - 驗證頁面的 PBKDF2 salt/hash 由 Python 產生；不要把密碼明文寫進輸出 HTML 或 JavaScript。簡易靜態驗證不是伺服器端安全邊界。
