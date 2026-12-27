@@ -136,6 +136,31 @@ def summarize_one(title, text, token, base_url, model):
         json=payload,
         timeout=90,
     )
+def call_model(title, text, token, base_url, model, strict=False):
+    """呼叫模型並回傳原始文字內容（content），解析交給呼叫方。"""
+    system = SYSTEM_PROMPT
+    if strict:
+        system += " 這次務必只輸出一個完整、可被 json.loads 解析的 JSON 物件，不要 Markdown 圍欄。"
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": "標題：{}\n\n正文：\n{}".format(title, text)},
+        ],
+        "temperature": 0.2 if not strict else 0,
+        "max_tokens": 1000,
+        "response_format": {"type": "json_object"},
+    }
+    response = requests.post(
+        base_url.rstrip("/") + "/chat/completions",
+        headers={
+            "Authorization": "Bearer {}".format(token),
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        json=payload,
+        timeout=90,
+    )
     if response.status_code != 200:
         raise RuntimeError("API {}：{}".format(response.status_code, response.text[:200]))
     try:
@@ -144,8 +169,21 @@ def summarize_one(title, text, token, base_url, model):
         raise RuntimeError("回應不是 JSON（status={} type={}）：{}".format(
             response.status_code, response.headers.get("content-type"), (response.text or "")[:200]
         ))
-    content = (body.get("choices") or [{}])[0].get("message", {}).get("content", "")
-    return normalize(parse_model_json(content))
+    return (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
+
+
+def summarize_one(title, text, token, base_url, model):
+    """先正常請求，解析失敗再用嚴格提示重試一次。"""
+    content = ""
+    try:
+        content = call_model(title, text, token, base_url, model)
+    except Exception:
+        raise
+    result = normalize(parse_model_json(content))
+    if result:
+        return result, content
+    content = call_model(title, text, token, base_url, model, strict=True)
+    return normalize(parse_model_json(content)), content
 
 
 def run(limit=None, force=False, model=None, base_url=None):
@@ -188,9 +226,11 @@ def run(limit=None, force=False, model=None, base_url=None):
 
     log("準備摘要 {} 篇（model={}）".format(len(pending), model))
     added = 0
+    unparsed = 0
     for index, (url, title, text) in enumerate(pending, 1):
+        raw = ""
         try:
-            result = summarize_one(title, text, token, base_url, model)
+            result, raw = summarize_one(title, text, token, base_url, model)
         except Exception as error:
             log("[{}/{}] 失敗：{}".format(index, len(pending), error))
             if "401" in str(error) or "403" in str(error):
@@ -199,7 +239,10 @@ def run(limit=None, force=False, model=None, base_url=None):
             time.sleep(1.5)
             continue
         if not result:
-            log("[{}/{}] 回應無法解析，略過：{}".format(index, len(pending), title[:20]))
+            unparsed += 1
+            log("[{}/{}] 回應無法解析，略過：{} ｜開頭={}".format(
+                index, len(pending), title[:20], (raw or "")[:110].replace("\n", " ")
+            ))
             continue
         result["model"] = model
         result["updated_at"] = macau_now().isoformat(timespec="seconds")
@@ -223,7 +266,7 @@ def run(limit=None, force=False, model=None, base_url=None):
             ensure_ascii=False,
             indent=2,
         )
-    log("完成：新增 {} 篇，檔案共 {} 篇".format(added, len(pruned)))
+    log("完成：新增 {} 篇，無法解析 {} 篇，檔案共 {} 篇".format(added, unparsed, len(pruned)))
     return added
 
 
