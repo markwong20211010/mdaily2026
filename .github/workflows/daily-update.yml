@@ -23,7 +23,7 @@ jobs:
       MDAILY_SUMMARIZE: ${{ secrets.MDAILY_LLM_TOKEN != '' && '1' || '0' }}
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
       MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'openai/gpt-4o-mini' }}
-      MDAILY_LLM_LIMIT: "60"
+      MDAILY_LLM_LIMIT: "200"
     steps:
       - name: 取出程式碼
         uses: actions/checkout@v4
