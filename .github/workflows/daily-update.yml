@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 40
     env:
       PYTHONIOENCODING: utf-8
-      MDAILY_PASSWORD: ${{ secrets.MDAILY_PASSWORD }}
     steps:
       - name: 取出程式碼
         uses: actions/checkout@v4

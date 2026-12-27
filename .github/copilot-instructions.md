@@ -8,5 +8,5 @@
 - Use `C:\Application\python\python.exe` for Python commands (dependencies in `requirements.txt`).
 - Validate changes with `fetch_mdaily.py --date 2026-12-27`, then a local HTTP server check.
 - Keep article cache compatibility with `data/article_cache.json`.
-- Never commit the reading password: the workflow reads the `MDAILY_PASSWORD` secret, local runs read the git-ignored `.mdaily_password` file.
+- Never commit the reading password. `auth.json` holds only a salted PBKDF2 hash; regenerate it with `--set-password` when the password changes.
 - The published site is `https://markwong20211010.github.io/mdaily2026/`, rebuilt from `main` by `.github/workflows/daily-update.yml`.
