@@ -86,3 +86,10 @@ cd /d C:\src\gitprojects\mdaily2026
 - 修改 HTML/PWA 時，優先保留既有版面目錄、桌面版、手機版和離線快取行為。
 - 不得把 `data/article_cache.json`、圖片或執行日誌提交為人工密鑰或敏感資料。
 - 修改抓取 selectors 前，先實際檢查網站回傳 HTML；不得只依內容猜測。
+
+## AI 摘要（內容摘要按鈕）
+
+- 摘要一律在「抓取階段」產生（本機或 GitHub Actions），瀏覽器不呼叫任何模型、不持有金鑰；`copilot-sdk` 屬 Node/Python 端 SDK，不可放入這個靜態站。
+- `summarize_mdaily.py` 讀 `data/article_cache.json`、呼叫 OpenAI 兼容 `chat/completions`、寫 `data/summaries.json`；金鑰只經環境變數或 repo secret `MDAILY_LLM_TOKEN` 傳入。
+- 沒有摘要時 `<body data-summary="0">`，兩個按鈕保持隱藏；有摘要才顯示，內容由 `fetch_mdaily.py` 寫入每篇文章的 `.article-summary`。
+- 按鈕位置不可隨意改：desktop `#summaryBtn` 固定 `left:356px`（側欄 340 + 16，即內容容器左下角）；mobile `#summaryBtnMobile` 放在文章 dialog 的 `.floating-actions` 內 `left:16px`（螢幕左下角）。

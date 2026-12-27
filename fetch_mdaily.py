@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
+SUMMARY_FILE = os.path.join(DATA_DIR, "summaries.json")
 LEGACY_CACHE_FILE = os.path.join(DATA_DIR, "memory.json")
 HTML_FILE = os.path.join(SCRIPT_DIR, "index.html")
 AUTH_CONFIG_FILE = "auth.json"
@@ -115,6 +116,22 @@ def save_cache(cache):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(CACHE_FILE, "w", encoding="utf-8") as handle:
         json.dump(cache, handle, ensure_ascii=False, indent=2)
+
+
+def load_summaries():
+    """讀取 data/summaries.json（由 summarize_mdaily.py 產生），回傳 {文章網址: 摘要資料}。"""
+    if not os.path.exists(SUMMARY_FILE):
+        return {}
+    try:
+        with open(SUMMARY_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception as error:
+        log("讀取 {} 失敗，本次不顯示摘要: {}".format(SUMMARY_FILE, error))
+        return {}
+    articles = data.get("articles")
+    if not isinstance(articles, dict):
+        return {}
+    return {url: item for url, item in articles.items() if isinstance(item, dict) and item.get("summary")}
 
 
 def cleanup_old_data(cache, today=None):
@@ -392,6 +409,8 @@ def generate_html(target_date, editions):
     article_panels = []
     article_index = 0
     is_first_article = True
+    summaries = load_summaries()
+    has_summary = False
     for edition in editions:
         for article in edition["articles"]:
             article_index += 1
@@ -402,11 +421,23 @@ def generate_html(target_date, editions):
                     body.append("<p>{}</p>".format(esc(element["text"])))
                 else:
                     body.append('<figure><img src="{}" alt="" loading="lazy"></figure>'.format(esc(element["src"])))
+            summary = summaries.get(article["url"]) or {}
+            summary_block = ""
+            if summary.get("summary"):
+                has_summary = True
+                points = [p for p in summary.get("points", []) if p][:4]
+                tags = [t for t in summary.get("tags", []) if t][:6]
+                summary_block = '<div class="article-summary" hidden><h4>AI 摘要</h4><p>{}</p>{}{}</div>'.format(
+                    esc(summary["summary"]),
+                    "<ul>{}</ul>".format("".join("<li>{}</li>".format(esc(p)) for p in points)) if points else "",
+                    '<div class="summary-tags">{}</div>'.format("".join("<span>{}</span>".format(esc(t)) for t in tags)) if tags else "",
+                )
             article_panels.append(
-                '<article class="article-panel{}" id="{}"><h1>{}</h1><div class="article-body">{}</div><footer class="article-footer"><a class="source" href="{}" target="_blank" rel="noopener">閱讀原始版面</a><div class="disclaimer"><p>{}</p><p lang="en">{}</p><p lang="pt">{}</p></div></footer></article>'.format(
+                '<article class="article-panel{}" id="{}"><h1>{}</h1>{}<div class="article-body">{}</div><footer class="article-footer"><a class="source" href="{}" target="_blank" rel="noopener">閱讀原始版面</a><div class="disclaimer"><p>{}</p><p lang="en">{}</p><p lang="pt">{}</p></div></footer></article>'.format(
                     " active" if is_first_article else "",
                     article_id,
                     esc(article["title"]),
+                    summary_block,
                     "".join(body),
                     esc(article["url"]),
                     esc(DISCLAIMER_ZH),
@@ -469,6 +500,19 @@ html.gate-ok #gateOverlay{{display:none}}
 .install-help-note{{margin:0 0 14px;color:#71808c;font-size:13px;line-height:1.6}}
 .install-help ol{{margin:0 0 16px;padding-left:20px;color:#314555;font-size:14px;line-height:1.75}}
 .install-help button{{width:100%;padding:12px;border:0;border-radius:9px;background:#174a73;color:white;font-size:15px;font-weight:700}}
+.summary-fab{{position:fixed;z-index:40;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px;padding:10px 15px;background:#b01b26;color:white;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22);display:none}}
+.summary-fab.show{{display:block}}
+#summaryBtn{{left:356px}}
+#summaryCard{{left:356px}}
+.summary-card{{position:fixed;z-index:41;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(90vw,380px);max-height:55vh;overflow:auto;background:white;border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 32px rgba(0,0,0,.22);display:none}}
+.summary-card.show{{display:block}}
+.summary-card h4{{margin:0 0 8px;font-size:15px;color:#b01b26}}
+.summary-card p{{margin:0 0 10px;font-size:14px;line-height:1.7;color:#2c3e50}}
+.summary-card ul{{margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.7;color:#314555}}
+.summary-tags{{display:flex;flex-wrap:wrap;gap:6px}}
+.summary-tags span{{background:#f8e8e9;color:#b01b26;border-radius:10px;padding:2px 9px;font-size:12px}}
+.summary-close{{position:absolute;top:8px;right:10px;border:0;background:none;font-size:18px;color:#71808c;cursor:pointer}}
+@media(max-width:767px){{#summaryBtn{{display:none!important}}}}
 .article-appbar{{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:white;border-bottom:1px solid #ddd}}
 .article-appbar button{{border:0;background:none;color:#174a73;padding:8px;border-radius:8px;font-size:15px}}
 .floating-actions{{position:fixed;inset:0;z-index:45;pointer-events:none}}
@@ -476,6 +520,8 @@ html.gate-ok #gateOverlay{{display:none}}
 .floating-actions .quick-articles{{left:50%;transform:translateX(-50%);border-radius:24px;padding:0 18px;font-size:14px;font-weight:700;white-space:nowrap}}
 .floating-actions #goTopArticle{{right:16px;width:48px;border-radius:50%;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}}
 .floating-actions #goTopArticle.show{{opacity:1;visibility:visible}}
+.floating-actions .summary-fab{{left:16px;height:44px;border-radius:24px;padding:0 16px;font-size:14px;font-weight:700;background:#b01b26;display:none}}
+.floating-actions .summary-fab.show{{display:block}}
 .sheet-backdrop{{touch-action:none}}
 .sheet-backdrop{{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(15,35,50,.38)}}.sheet-backdrop.open{{display:flex}}
 .bottom-sheet{{width:100%;max-height:70vh;background:white;border-radius:18px 18px 0 0;padding:8px 12px env(safe-area-inset-bottom,12px);overflow:auto;box-shadow:0 -8px 24px rgba(0,0,0,.18)}}
@@ -485,7 +531,7 @@ html.gate-ok #gateOverlay{{display:none}}
 @media(min-width:768px){{.mobile{{display:none}}}}
 </style>
 </head>
-<body>
+<body data-summary="{summary_flag}">
 <div id="gateOverlay">
  <form class="gate-card" id="gateForm">
   <h2>澳門日報</h2>
@@ -510,6 +556,8 @@ html.gate-ok #gateOverlay{{display:none}}
  </ol>
  <button type="button" id="closeInstallHelp">知道了</button>
 </dialog>
+<button class="summary-fab" id="summaryBtn" type="button">AI 摘要</button>
+<div class="summary-card" id="summaryCard"><button class="summary-close" id="closeSummaryCard" aria-label="關閉摘要">×</button><div id="summaryCardBody"></div></div>
 <script>
 const editionQuickData={edition_quick_data};
 const editionPreviewDialog=document.getElementById('editionPreviewDialog');
@@ -632,11 +680,38 @@ if(installHelp){{
  if(closeInstallHelp)closeInstallHelp.addEventListener('click',()=>installHelp.close());
  installHelp.addEventListener('click',event=>{{if(event.target===installHelp)installHelp.close()}});
 }}
+const hasSummary=document.body.getAttribute('data-summary')==='1';
+function summaryHtmlFor(id){{
+ const panel=document.getElementById(id);
+ const block=panel?panel.querySelector('.article-summary'):null;
+ return block?block.innerHTML:'';
+}}
+const summaryBtn=document.getElementById('summaryBtn');
+const summaryCard=document.getElementById('summaryCard');
+const summaryCardBody=document.getElementById('summaryCardBody');
+function refreshSummary(){{
+ if(!hasSummary||!summaryBtn)return;
+ const active=document.querySelector('.article-panel.active');
+ const html=active?summaryHtmlFor(active.id):'';
+ summaryBtn.classList.toggle('show',Boolean(html));
+ if(!html)summaryCard.classList.remove('show');
+}}
+if(summaryBtn)summaryBtn.addEventListener('click',()=>{{
+ const active=document.querySelector('.article-panel.active');
+ const html=active?summaryHtmlFor(active.id):'';
+ if(!html)return;
+ summaryCardBody.innerHTML=html;
+ summaryCard.classList.toggle('show');
+}});
+const closeSummaryCard=document.getElementById('closeSummaryCard');
+if(closeSummaryCard)closeSummaryCard.addEventListener('click',()=>summaryCard.classList.remove('show'));
+refreshSummary();
 document.querySelectorAll('.article-link').forEach(button=>button.addEventListener('click',()=>{{
 document.querySelectorAll('.article-link').forEach(b=>b.classList.remove('active'));
 document.querySelectorAll('.article-panel').forEach(p=>p.classList.remove('active'));
 button.classList.add('active');
 const panel=document.getElementById(button.dataset.target);panel.classList.add('active');panel.scrollIntoView({{block:'start'}});
+refreshSummary();
 }}));
 document.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>{{
 const panel=document.getElementById(card.dataset.target);
@@ -644,7 +719,7 @@ if(!panel)return;
 const editionIndex=Number(card.dataset.edition);
 const dialog=document.createElement('dialog');
 dialog.style.cssText='width:100vw;max-width:none;height:100vh;max-height:none;margin:0;border:0;padding:0;background:white;overflow:hidden';
-dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div>';
+dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="summary-fab" id="summaryBtnMobile">AI 摘要</button><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div><div class="summary-card" id="summaryCardMobile"><button class="summary-close" id="closeSummaryCardMobile" aria-label="關閉摘要">×</button><div id="summaryCardBodyM"></div></div>';
 document.body.appendChild(dialog);dialog.showModal();
 const mobileArticle=dialog.querySelector('#mobileArticle');
 const backdrop=dialog.querySelector('#editionSheetBackdrop');
@@ -657,6 +732,7 @@ function showMobileArticle(targetId){{
  mobileArticle.innerHTML='<h1 style="font-size:26px">'+targetPanel.querySelector('h1').textContent+'</h1><div style="font-size:18px;line-height:1.9">'+targetPanel.querySelector('.article-body').innerHTML+'</div>'+targetPanel.querySelector('.article-footer').outerHTML;
  mobileArticle.scrollTop=0;
  updateGoTop();
+ refreshSummaryMobile();
  mobileArticle.querySelectorAll('img').forEach(img=>{{
   img.addEventListener('error',()=>{{const figure=img.closest('figure');if(figure)figure.remove()}});
  }});
@@ -694,6 +770,23 @@ function updateGoTop(){{
  goTopButton.classList.toggle('show',mobileArticle.scrollTop>150);
 }}
 
+const summaryBtnMobile=dialog.querySelector('#summaryBtnMobile');
+const summaryCardMobile=dialog.querySelector('#summaryCardMobile');
+const summaryCardBodyM=dialog.querySelector('#summaryCardBodyM');
+function refreshSummaryMobile(){{
+ if(!hasSummary||!summaryBtnMobile)return;
+ const html=summaryHtmlFor(card.dataset.target);
+ summaryBtnMobile.classList.toggle('show',Boolean(html));
+ if(!html)summaryCardMobile.classList.remove('show');
+}}
+summaryBtnMobile.addEventListener('click',()=>{{
+ const html=summaryHtmlFor(card.dataset.target);
+ if(!html)return;
+ summaryCardBodyM.innerHTML=html;
+ summaryCardMobile.classList.toggle('show');
+}});
+dialog.querySelector('#closeSummaryCardMobile').addEventListener('click',()=>summaryCardMobile.classList.remove('show'));
+
 showMobileArticle(card.dataset.target);
 mobileArticle.addEventListener('scroll',updateGoTop,{{passive:true}});
 dialog.querySelector('#closeArticle').addEventListener('click',()=>{{dialog.close();dialog.remove()}});
@@ -723,6 +816,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
         auth_hash_b64=auth_hash_b64,
         auth_iterations=auth_iterations,
         auth_ttl_ms=AUTH_TTL_DAYS * 24 * 60 * 60 * 1000,
+        summary_flag="1" if has_summary else "0",
     )
     with open(HTML_FILE, "w", encoding="utf-8") as handle:
         handle.write(html)
@@ -830,6 +924,13 @@ def main():
     log("開始抓取澳門日報 {}".format(target_date.isoformat()))
     try:
         _, editions = scrape_day(target_date, cache)
+        if os.environ.get("MDAILY_SUMMARIZE") == "1":
+            try:
+                import summarize_mdaily
+
+                summarize_mdaily.run()
+            except Exception as error:
+                log("AI 摘要步驟略過：{}".format(error))
         generate_html(target_date, editions)
         generate_pwa()
         article_count = sum(len(edition["articles"]) for edition in editions)

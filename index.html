@@ -51,6 +51,19 @@ html.gate-ok #gateOverlay{display:none}
 .install-help-note{margin:0 0 14px;color:#71808c;font-size:13px;line-height:1.6}
 .install-help ol{margin:0 0 16px;padding-left:20px;color:#314555;font-size:14px;line-height:1.75}
 .install-help button{width:100%;padding:12px;border:0;border-radius:9px;background:#174a73;color:white;font-size:15px;font-weight:700}
+.summary-fab{position:fixed;z-index:40;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px;padding:10px 15px;background:#b01b26;color:white;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22);display:none}
+.summary-fab.show{display:block}
+#summaryBtn{left:356px}
+#summaryCard{left:356px}
+.summary-card{position:fixed;z-index:41;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(90vw,380px);max-height:55vh;overflow:auto;background:white;border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 32px rgba(0,0,0,.22);display:none}
+.summary-card.show{display:block}
+.summary-card h4{margin:0 0 8px;font-size:15px;color:#b01b26}
+.summary-card p{margin:0 0 10px;font-size:14px;line-height:1.7;color:#2c3e50}
+.summary-card ul{margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.7;color:#314555}
+.summary-tags{display:flex;flex-wrap:wrap;gap:6px}
+.summary-tags span{background:#f8e8e9;color:#b01b26;border-radius:10px;padding:2px 9px;font-size:12px}
+.summary-close{position:absolute;top:8px;right:10px;border:0;background:none;font-size:18px;color:#71808c;cursor:pointer}
+@media(max-width:767px){#summaryBtn{display:none!important}}
 .article-appbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:white;border-bottom:1px solid #ddd}
 .article-appbar button{border:0;background:none;color:#174a73;padding:8px;border-radius:8px;font-size:15px}
 .floating-actions{position:fixed;inset:0;z-index:45;pointer-events:none}
@@ -58,6 +71,8 @@ html.gate-ok #gateOverlay{display:none}
 .floating-actions .quick-articles{left:50%;transform:translateX(-50%);border-radius:24px;padding:0 18px;font-size:14px;font-weight:700;white-space:nowrap}
 .floating-actions #goTopArticle{right:16px;width:48px;border-radius:50%;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .floating-actions #goTopArticle.show{opacity:1;visibility:visible}
+.floating-actions .summary-fab{left:16px;height:44px;border-radius:24px;padding:0 16px;font-size:14px;font-weight:700;background:#b01b26;display:none}
+.floating-actions .summary-fab.show{display:block}
 .sheet-backdrop{touch-action:none}
 .sheet-backdrop{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(15,35,50,.38)}.sheet-backdrop.open{display:flex}
 .bottom-sheet{width:100%;max-height:70vh;background:white;border-radius:18px 18px 0 0;padding:8px 12px env(safe-area-inset-bottom,12px);overflow:auto;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
@@ -67,7 +82,7 @@ html.gate-ok #gateOverlay{display:none}
 @media(min-width:768px){.mobile{display:none}}
 </style>
 </head>
-<body>
+<body data-summary="0">
 <div id="gateOverlay">
  <form class="gate-card" id="gateForm">
   <h2>澳門日報</h2>
@@ -92,6 +107,8 @@ html.gate-ok #gateOverlay{display:none}
  </ol>
  <button type="button" id="closeInstallHelp">知道了</button>
 </dialog>
+<button class="summary-fab" id="summaryBtn" type="button">AI 摘要</button>
+<div class="summary-card" id="summaryCard"><button class="summary-close" id="closeSummaryCard" aria-label="關閉摘要">×</button><div id="summaryCardBody"></div></div>
 <script>
 const editionQuickData=[{"title": "第A01版：澳聞", "articles": [{"id": "article-1", "title": "寒氣逼人"}, {"id": "article-2", "title": "衛局籲假後復常防病"}, {"id": "article-3", "title": "工聯籲關顧戶外作業工友"}]}, {"title": "第A02版：澳聞", "articles": [{"id": "article-4", "title": "昨近十六萬七旅客訪澳"}, {"id": "article-5", "title": "街總倡長假出招振社區經濟"}, {"id": "article-6", "title": "市販會：聯動周邊小販促街市人流"}, {"id": "article-7", "title": "時光印記"}, {"id": "article-8", "title": "竹木雕書畫協作品展開幕"}, {"id": "article-9", "title": "旅客：感受片區獨特文化氛圍"}]}, {"title": "第A03版：澳聞", "articles": [{"id": "article-10", "title": "輕軌遊成旅客新寵"}, {"id": "article-11", "title": "社諮委倡推輕軌報站程式"}, {"id": "article-12", "title": "生命熱線聖誕假求助減三成"}, {"id": "article-13", "title": "衛局代表出席國際醫院認證會"}, {"id": "article-14", "title": "司警半年阻卅三人墮公檢法"}, {"id": "article-15", "title": "新聞特搜"}, {"id": "article-16", "title": "氹泳館圓形地明增調頭車道"}]}, {"title": "第A04版：澳聞", "articles": [{"id": "article-17", "title": "“濱海遊樂”帶動路環消費"}, {"id": "article-18", "title": "華夏園丁澳團雲南赴會"}, {"id": "article-19", "title": "動漫遊戲節科學館揭幕"}, {"id": "article-20", "title": "長隆三十周年慶典啟動"}, {"id": "article-21", "title": "珠肇明年半小時高鐵可達"}, {"id": "article-22", "title": "《崗頂望角》宣澳文化魅力"}, {"id": "article-23", "title": "《阿美星總動員》雅文湖畔放映"}]}, {"title": "第A05版：體育", "articles": [{"id": "article-24", "title": "千葉乙組小球稱王"}, {"id": "article-25", "title": "借力橫琴  澳足覓出路"}, {"id": "article-26", "title": "小球埠際賽今午決戰"}, {"id": "article-27", "title": "昊駿遇黑熊冇得輸"}, {"id": "article-28", "title": "體科會青少運動員橫琴交流"}, {"id": "article-29", "title": "炮兵體校聯女足齊大勝"}]}, {"title": "第A06版：體育", "articles": [{"id": "article-30", "title": "阿仙奴打吡出“晶”"}, {"id": "article-31", "title": "槍手冀破作客悶局"}, {"id": "article-32", "title": "維拉收禮2:0挫列斯"}, {"id": "article-33", "title": "曼聯低殘“森”不見底"}, {"id": "article-34", "title": "占士父子對決創歷史"}, {"id": "article-35", "title": "莎芭蘭卡安娃韓國會師決賽"}, {"id": "article-36", "title": "球壇動態"}]}, {"title": "第A07版：澳聞", "articles": [{"id": "article-37", "title": "澳區政協：聚力對接規劃創新局"}, {"id": "article-38", "title": "博士智庫參編航企ESG披露規範"}, {"id": "article-39", "title": "“記憶之友”積分禮品兌換登記"}, {"id": "article-40", "title": "澳青西安以辯會友磨練思維"}, {"id": "article-41", "title": "志願領袖專業培訓分享成果"}, {"id": "article-42", "title": "傳統民間遊戲專題展開幕"}, {"id": "article-43", "title": "路氹連貫公路增警示"}, {"id": "article-44", "title": "新街坊長者中心嘉許義工"}, {"id": "article-45", "title": "澳穗珠茶友品茗老茶"}, {"id": "article-46", "title": "工聯台社助待業者調適情緒"}, {"id": "article-47", "title": "板營坊會親子烘焙鳳梨酥"}]}, {"title": "第A08版：澳聞", "articles": [{"id": "article-48", "title": "以良政善治賦能澳門特區高水平安全與高質量發展"}, {"id": "article-49", "title": "殷殷囑託明方向  篤行實幹啟新程"}, {"id": "article-50", "title": "世貿專家訪澳培訓部門人員"}, {"id": "article-51", "title": "消委會擬優化物價調查機制"}]}, {"title": "第A09版：澳聞", "articles": [{"id": "article-52", "title": "澳高校六隊戰全國信息安全賽"}, {"id": "article-53", "title": "灣區青年赴港研學空管運行"}, {"id": "article-54", "title": "（新聞小語）輕改造展現街市在地特色"}, {"id": "article-55", "title": "澳代表赴南沙交流勞動仲裁"}, {"id": "article-56", "title": "今寒冷乾燥"}, {"id": "article-57", "title": "機場地盤貨櫃屋起火無傷"}, {"id": "article-58", "title": "請注意音量"}]}, {"title": "第A10版：經濟", "articles": [{"id": "article-59", "title": "演藝業：課程＋實戰育專才"}, {"id": "article-60", "title": "（一家之言）優化出品與讓利  撬動消費"}, {"id": "article-61", "title": "學者：休企院校協作拓就業空間"}, {"id": "article-62", "title": "大健康產業人才缺口待補"}, {"id": "article-63", "title": "灣區創新動能持續增強"}]}, {"title": "第A11版：經濟", "articles": [{"id": "article-64", "title": "中國成為全球“超級買家”"}, {"id": "article-65", "title": "2027年澳門旅遊市場展望"}, {"id": "article-66", "title": "統一規範柔性執法穩企業預期"}, {"id": "article-67", "title": "穗今年外貿破1.3萬億創新高"}]}, {"title": "第A12版：港聞", "articles": [{"id": "article-68", "title": "港擬修例個資外洩強制通報"}, {"id": "article-69", "title": "泰總理香港拜車公"}, {"id": "article-70", "title": "聖誕首日65萬人次港人離港"}, {"id": "article-71", "title": "港天文台發霜凍警告"}, {"id": "article-72", "title": "北海道暴雪數十旅團暫未影響"}, {"id": "article-73", "title": "兩內地女平安夜港警署過夜"}, {"id": "article-74", "title": "海關檢四瀕危活龜市值萬二"}]}, {"title": "第B01版：要聞", "articles": [{"id": "article-75", "title": "國之瑰寶終合璧"}, {"id": "article-76", "title": "阿斯麥：芯片禁令擋不住華技術進步"}, {"id": "article-77", "title": "各地民眾赴韶山緬懷毛澤東"}, {"id": "article-78", "title": "工信部：力保明年工業平穩增長"}, {"id": "article-79", "title": "冰雪王國"}]}, {"title": "第B02版：要聞", "articles": [{"id": "article-80", "title": "美艦出現古巴近海"}, {"id": "article-81", "title": "特朗普發佈聖誕祝福"}, {"id": "article-82", "title": "普京簽令徵兵28.6萬人"}, {"id": "article-83", "title": "馬斯克：明年人工智能將超越人類"}, {"id": "article-84", "title": "以防長籲查內塔尼亞胡"}, {"id": "article-85", "title": "日多地大雪大量航班列車停運"}, {"id": "article-86", "title": "韓啟核潛艇建造程序"}, {"id": "article-87", "title": "印度鬧“錢荒”"}]}, {"title": "第B03版：要聞", "articles": [{"id": "article-88", "title": "京冀首條跨省地鐵開通"}, {"id": "article-89", "title": "我人形機器人出貨量佔全球九成"}, {"id": "article-90", "title": "我國日均詞元調用量逾千二萬億"}, {"id": "article-91", "title": "聖誕氛圍"}, {"id": "article-92", "title": "顧瞻周恩來總理外交丰采"}]}, {"title": "第B04版：要聞", "articles": [{"id": "article-93", "title": "大陸學界首發台灣建築史著作"}, {"id": "article-94", "title": "大陸在台島以東執法行動結束"}, {"id": "article-95", "title": "海外台胞看好大陸汽車產業"}, {"id": "article-96", "title": "盧秀燕：“藍白合”是正確道路"}, {"id": "article-97", "title": "台旅巴撞砂石車一死九傷"}, {"id": "article-98", "title": "台鐵列車出軌一傷"}, {"id": "article-99", "title": "倉頡輸入法發明人朱邦復離世"}]}, {"title": "第B05版：要聞", "articles": [{"id": "article-100", "title": "日勞工組織：被戰爭亡靈附體？"}, {"id": "article-101", "title": "（社論）日輕判村田晃大遺禍無窮"}, {"id": "article-102", "title": "日同意多掏五成七駐軍費"}, {"id": "article-103", "title": "日警遭兩上司霸凌自殺"}, {"id": "article-104", "title": "防衛大臣稱係內部報告問題"}]}, {"title": "第B06版：食經", "articles": [{"id": "article-105", "title": "美高梅美酒佳餚除夕迎新"}, {"id": "article-106", "title": "烘焙咖啡休閒館"}, {"id": "article-107", "title": "葡萄乾釀出極致佳釀"}, {"id": "article-108", "title": "九魚舫佳節套餐溫馨共享"}, {"id": "article-109", "title": "君悅節慶美饌喜迎新歲"}, {"id": "article-110", "title": "氹仔漁村鑊氣海鮮宴"}, {"id": "article-111", "title": "米線店家心頭好"}, {"id": "article-112", "title": "筷子西餐的任食哲學"}]}, {"title": "第B07版：閱讀時間", "articles": [{"id": "article-113", "title": "一座小城如何寫出震動天下的書"}, {"id": "article-114", "title": "近代以來澳門的歷史地位與作用（下）"}, {"id": "article-115", "title": "讓傳統詩詞走進現代生活"}, {"id": "article-116", "title": "《看漫畫學化學，動手玩實驗》"}, {"id": "article-117", "title": "《秘密花園》"}, {"id": "article-118", "title": "《身體王國》"}]}, {"title": "第B08版：澳門街", "articles": [{"id": "article-119", "title": "澳門劇場設計展八年傳承"}, {"id": "article-120", "title": "佛國尋蹤（上）"}, {"id": "article-121", "title": "昔日林茂塘杉欄船廠故事"}, {"id": "article-122", "title": "好事成雙"}, {"id": "article-123", "title": "植物入牆"}]}, {"title": "第C01版：藝海", "articles": [{"id": "article-124", "title": "張敬軒苦練獻奏中樂器"}, {"id": "article-125", "title": "羅啟豪童話小鎮開幕"}, {"id": "article-126", "title": "劉德華“精神病”傳染容祖兒"}, {"id": "article-127", "title": "甄敏芳預告明年出處女歌"}, {"id": "article-128", "title": "何沛珈無悔被封綠茶婊"}]}, {"title": "第C02版：藝海", "articles": [{"id": "article-129", "title": "金晨直播疑暗諷王楚然"}, {"id": "article-130", "title": "徐若瑄談婚姻觀念"}, {"id": "article-131", "title": "曾輝韓雨彤證實交往三年"}, {"id": "article-132", "title": "黃曉明陷憂鬱想過輕生"}, {"id": "article-133", "title": "賈玲驚喜回歸《王牌對王牌》"}, {"id": "article-134", "title": "黃韻詩入行記"}, {"id": "article-135", "title": "娛編締結良緣"}]}, {"title": "第C03版：藝海", "articles": [{"id": "article-136", "title": "陳慧敏陳蕾勉學員追夢"}, {"id": "article-137", "title": "理想天地藝團練出好心態"}, {"id": "article-138", "title": "麥迪遜之橋"}, {"id": "article-139", "title": "天賦與缺陷的一線差別"}, {"id": "article-140", "title": "第二屆華人粵語歌唱大賽穗收官"}, {"id": "article-141", "title": "澳門眞情音樂文化協會演出"}]}, {"title": "第C04版：藝海", "articles": [{"id": "article-142", "title": "靚佬湯新片入奧斯卡初選"}, {"id": "article-143", "title": "麗素做植髮手術"}, {"id": "article-144", "title": "SHINee泰民行紅地氈憶鐘鉉"}, {"id": "article-145", "title": "IVE安宥真遭激光筆射面"}, {"id": "article-146", "title": "Lisa自爆想結婚"}, {"id": "article-147", "title": "奇連伊士活兒子曬舊照致謝"}, {"id": "article-148", "title": "視事關心"}, {"id": "article-149", "title": "節目表"}]}, {"title": "第C05版：新園地", "articles": [{"id": "article-150", "title": "（海角片羽）隨心詠歎意象萬千"}, {"id": "article-151", "title": "(老陳尋味天下)咖啡師發辦"}, {"id": "article-152", "title": "（古今亂炖）陶淵明：差點被遺忘的大詩人"}, {"id": "article-153", "title": "（半日閒偈）舊照"}, {"id": "article-154", "title": "（衆藝館）年末回顧"}, {"id": "article-155", "title": "（浮生漫錄）綠皮火車速寫"}, {"id": "article-156", "title": "（時光迴輪）平靜的夜"}, {"id": "article-157", "title": "（何以澳門）一八四九年這道刀口"}, {"id": "article-158", "title": "（世相雜議）履歷表"}]}];
 const editionPreviewDialog=document.getElementById('editionPreviewDialog');
@@ -214,11 +231,38 @@ if(installHelp){
  if(closeInstallHelp)closeInstallHelp.addEventListener('click',()=>installHelp.close());
  installHelp.addEventListener('click',event=>{if(event.target===installHelp)installHelp.close()});
 }
+const hasSummary=document.body.getAttribute('data-summary')==='1';
+function summaryHtmlFor(id){
+ const panel=document.getElementById(id);
+ const block=panel?panel.querySelector('.article-summary'):null;
+ return block?block.innerHTML:'';
+}
+const summaryBtn=document.getElementById('summaryBtn');
+const summaryCard=document.getElementById('summaryCard');
+const summaryCardBody=document.getElementById('summaryCardBody');
+function refreshSummary(){
+ if(!hasSummary||!summaryBtn)return;
+ const active=document.querySelector('.article-panel.active');
+ const html=active?summaryHtmlFor(active.id):'';
+ summaryBtn.classList.toggle('show',Boolean(html));
+ if(!html)summaryCard.classList.remove('show');
+}
+if(summaryBtn)summaryBtn.addEventListener('click',()=>{
+ const active=document.querySelector('.article-panel.active');
+ const html=active?summaryHtmlFor(active.id):'';
+ if(!html)return;
+ summaryCardBody.innerHTML=html;
+ summaryCard.classList.toggle('show');
+});
+const closeSummaryCard=document.getElementById('closeSummaryCard');
+if(closeSummaryCard)closeSummaryCard.addEventListener('click',()=>summaryCard.classList.remove('show'));
+refreshSummary();
 document.querySelectorAll('.article-link').forEach(button=>button.addEventListener('click',()=>{
 document.querySelectorAll('.article-link').forEach(b=>b.classList.remove('active'));
 document.querySelectorAll('.article-panel').forEach(p=>p.classList.remove('active'));
 button.classList.add('active');
 const panel=document.getElementById(button.dataset.target);panel.classList.add('active');panel.scrollIntoView({block:'start'});
+refreshSummary();
 }));
 document.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>{
 const panel=document.getElementById(card.dataset.target);
@@ -226,7 +270,7 @@ if(!panel)return;
 const editionIndex=Number(card.dataset.edition);
 const dialog=document.createElement('dialog');
 dialog.style.cssText='width:100vw;max-width:none;height:100vh;max-height:none;margin:0;border:0;padding:0;background:white;overflow:hidden';
-dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div>';
+dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="summary-fab" id="summaryBtnMobile">AI 摘要</button><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div><div class="summary-card" id="summaryCardMobile"><button class="summary-close" id="closeSummaryCardMobile" aria-label="關閉摘要">×</button><div id="summaryCardBodyM"></div></div>';
 document.body.appendChild(dialog);dialog.showModal();
 const mobileArticle=dialog.querySelector('#mobileArticle');
 const backdrop=dialog.querySelector('#editionSheetBackdrop');
@@ -239,6 +283,7 @@ function showMobileArticle(targetId){
  mobileArticle.innerHTML='<h1 style="font-size:26px">'+targetPanel.querySelector('h1').textContent+'</h1><div style="font-size:18px;line-height:1.9">'+targetPanel.querySelector('.article-body').innerHTML+'</div>'+targetPanel.querySelector('.article-footer').outerHTML;
  mobileArticle.scrollTop=0;
  updateGoTop();
+ refreshSummaryMobile();
  mobileArticle.querySelectorAll('img').forEach(img=>{
   img.addEventListener('error',()=>{const figure=img.closest('figure');if(figure)figure.remove()});
  });
@@ -275,6 +320,23 @@ const goTopButton=dialog.querySelector('#goTopArticle');
 function updateGoTop(){
  goTopButton.classList.toggle('show',mobileArticle.scrollTop>150);
 }
+
+const summaryBtnMobile=dialog.querySelector('#summaryBtnMobile');
+const summaryCardMobile=dialog.querySelector('#summaryCardMobile');
+const summaryCardBodyM=dialog.querySelector('#summaryCardBodyM');
+function refreshSummaryMobile(){
+ if(!hasSummary||!summaryBtnMobile)return;
+ const html=summaryHtmlFor(card.dataset.target);
+ summaryBtnMobile.classList.toggle('show',Boolean(html));
+ if(!html)summaryCardMobile.classList.remove('show');
+}
+summaryBtnMobile.addEventListener('click',()=>{
+ const html=summaryHtmlFor(card.dataset.target);
+ if(!html)return;
+ summaryCardBodyM.innerHTML=html;
+ summaryCardMobile.classList.toggle('show');
+});
+dialog.querySelector('#closeSummaryCardMobile').addEventListener('click',()=>summaryCardMobile.classList.remove('show'));
 
 showMobileArticle(card.dataset.target);
 mobileArticle.addEventListener('scroll',updateGoTop,{passive:true});
