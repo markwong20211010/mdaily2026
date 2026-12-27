@@ -2,8 +2,11 @@ name: 每日更新澳門日報版面
 
 on:
   schedule:
-    # 澳門時間（UTC+8）每天 09:00 執行，即 UTC 01:00
-    - cron: "0 1 * * *"
+    # 澳門／北京時間每天 08:10 執行（UTC 00:10）
+    # 選此時段的原因：DeepSeek 高峰時段為北京週一至週五 9:00-12:00、14:00-18:00，
+    # 其餘時段（含週末與法定節假日）為空閒時段，價格是高峰的一半；
+    # 08:10 起跑可在 9:00 前出好當日頁面，又完全落在空閒時段內。
+    - cron: "10 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -40,7 +43,12 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 抓取今日版面並產生頁面
-        run: python fetch_mdaily.py
+        run: |
+          python fetch_mdaily.py || {
+            echo "首次抓取失敗（可能版面未上線），5 分鐘後重試一次";
+            sleep 300;
+            python fetch_mdaily.py;
+          }
 
       - name: 提交並推送變更
         run: |
