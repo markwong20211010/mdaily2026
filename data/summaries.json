@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "model": "",
-  "updated_at": "",
+  "model": "openai/gpt-4.1-mini",
+  "updated_at": "2026-12-27T20:30:37+08:00",
   "articles": {}
 }
