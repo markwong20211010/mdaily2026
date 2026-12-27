@@ -49,6 +49,12 @@
 - 本機批次檔：`run_mdaily.bat`（抓取後若為 git 倉庫會自動 commit 並同步）；`setup_schedule.bat` 為選用的 Windows 工作排程，名稱 `MDaily2026-AutoUpdate`，每天 09:00。
 - 執行紀錄：`run_log.txt`（不進 git）
 
+## 文件分工
+
+- GitHub 上的 `README.md` 只放中、英、葡三語版權聲明，不得改回開發說明。
+- 開發記錄寫在本機 `DEVNOTES.md`，已列入 `.gitignore`，不提交。
+- `AGENTS.md` 與 `.github/copilot-instructions.md` 仍會提交，供 Agent 與 Copilot 使用。
+
 ## 常用指令
 
 抓取今天：

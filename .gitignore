@@ -10,3 +10,6 @@ __pycache__/
 run_log.txt
 Thumbs.db
 .DS_Store
+
+# 本機開發記錄（GitHub 上的 README.md 為三語版權聲明）
+DEVNOTES.md
