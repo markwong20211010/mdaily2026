@@ -3,8 +3,9 @@
 設計說明：
 - 本站是 GitHub Pages 靜態站，瀏覽器端不能呼叫 Copilot SDK 或任何需要金鑰的模型，
   因此摘要一律在「抓取階段」離線產生（本機或 GitHub Actions），頁面只負責顯示。
-- 這裡用 OpenAI 兼容的 chat/completions 介面，任何兼容服務都可以（GitHub Models、
-  OpenAI、DeepSeek、自建代理）；換服務只要改 base url 與 model，不用改程式。
+- 這裡用 OpenAI 兼容的 chat/completions 介面，任何兼容服務都可以（DeepSeek、OpenAI、
+  Gemini 的 OpenAI 兼容層、OpenRouter、自建代理）；換服務只要改 base url 與 model。
+- 注意：GitHub Models（models.github.ai）已於 2026-07-30 全面停用，不要再指向它。
 
 用法（本機）：
     setx MDAILY_LLM_TOKEN "你的金鑰"      # 只需設定一次，或每個 cmd 用 set
@@ -16,10 +17,9 @@
 
 環境變數：
     MDAILY_LLM_TOKEN     API 金鑰；沒有時直接結束，不會令抓取失敗
-    MDAILY_LLM_BASE_URL  預設 https://models.github.ai/inference（GitHub Models）
-    MDAILY_LLM_MODEL     預設 openai/gpt-4o-mini
+    MDAILY_LLM_BASE_URL  預設 https://api.deepseek.com/v1
+    MDAILY_LLM_MODEL     預設 deepseek-chat
     MDAILY_LLM_LIMIT     單次最多處理篇數，預設 40
-    GITHUB_TOKEN         沒有 MDAILY_LLM_TOKEN 時，在 Actions 內可作 GitHub Models 憑證
 """
 
 import argparse
@@ -37,8 +37,8 @@ DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
 SUMMARY_FILE = os.path.join(DATA_DIR, "summaries.json")
 
-DEFAULT_BASE_URL = "https://models.github.ai/inference"
-DEFAULT_MODEL = "openai/gpt-4o-mini"
+DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
+DEFAULT_MODEL = "deepseek-chat"
 MAX_CHARS = 1800
 
 SYSTEM_PROMPT = (
@@ -60,7 +60,7 @@ def macau_now():
 
 
 def get_token():
-    return (os.environ.get("MDAILY_LLM_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
+    return (os.environ.get("MDAILY_LLM_TOKEN") or "").strip()
 
 
 def article_text(article, limit=MAX_CHARS):

@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: write
-  # GitHub Models 推理 API 需要此權限；用 Actions 自動簽發的臨時 token，不用自建 PAT
-  models: read
 
 concurrency:
   group: mdaily-daily-update
@@ -21,11 +19,12 @@ jobs:
     timeout-minutes: 40
     env:
       PYTHONIOENCODING: utf-8
-      # 用 Actions 每次自動簽發的 GITHUB_TOKEN（需上方 models: read），不必自建長期 PAT
-      # 若日後想改用自建 PAT 提高額度：把下面一行換成 ${{ secrets.MDAILY_LLM_TOKEN }}
-      MDAILY_SUMMARIZE: "1"
-      MDAILY_LLM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'openai/gpt-4o-mini' }}
+      # AI 摘要：有 secret 才啟用；GitHub Models 已停用，這裡指向 OpenAI 兼容服務
+      # 可用 vars 覆寫：MDAILY_LLM_BASE_URL / MDAILY_LLM_MODEL
+      MDAILY_SUMMARIZE: ${{ secrets.MDAILY_LLM_TOKEN != '' && '1' || '0' }}
+      MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
+      MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-chat' }}
       MDAILY_LLM_LIMIT: "200"
     steps:
       - name: 取出程式碼
