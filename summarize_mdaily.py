@@ -228,23 +228,27 @@ def run(limit=None, force=False, model=None, base_url=None):
 
 
 def probe(model=None, base_url=None):
-    """診斷用：發一個最小請求，印出狀態碼、內容類型與回應開頭，方便排查授權問題。"""
+    """診斷用：對幾個候選端點發最小請求，印出狀態、內容類型、回應開頭與關鍵標頭。"""
     token = get_token()
     if not token:
         log("沒有 token，無法探測")
         return
     model = model or os.environ.get("MDAILY_LLM_MODEL") or DEFAULT_MODEL
-    base_url = base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL
-    url = base_url.rstrip("/") + "/chat/completions"
-    log("endpoint={} model={} token_prefix={} token_len={}".format(url, model, token[:4], len(token)))
-    for accept in ("application/vnd.github+json", "application/json"):
+    primary = base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL
+    bases = [primary]
+    for extra in ("https://models.inference.ai.azure.com",):
+        if extra not in bases:
+            bases.append(extra)
+    log("model={} token_prefix={} token_len={}".format(model, token[:4], len(token)))
+    for base in bases:
+        url = base.rstrip("/") + "/chat/completions"
         try:
             response = requests.post(
                 url,
                 headers={
                     "Authorization": "Bearer {}".format(token),
                     "Content-Type": "application/json",
-                    "Accept": accept,
+                    "Accept": "application/vnd.github+json",
                 },
                 json={
                     "model": model,
@@ -254,12 +258,16 @@ def probe(model=None, base_url=None):
                 timeout=60,
             )
             body = response.text or ""
-            log("accept={} status={} type={} url={} len={}".format(
-                accept, response.status_code, response.headers.get("content-type"), response.url, len(body)
+            log("url={} status={} type={} len={}".format(
+                url, response.status_code, response.headers.get("content-type"), len(body)
             ))
-            log("body=" + body[:400].replace("\n", " "))
+            log("body=" + body[:300].replace("\n", " "))
+            for key in ("x-ratelimit-limit", "x-ratelimit-remaining", "x-github-request-id", "server"):
+                value = response.headers.get(key)
+                if value:
+                    log("  {}={}".format(key, value))
         except Exception as error:
-            log("accept={} 例外：{}".format(accept, error))
+            log("url={} 例外：{}".format(url, error))
 
 
 def main():
