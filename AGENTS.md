@@ -1,0 +1,77 @@
+# mdaily2026 Agent Memory
+
+## 專案目的
+
+此目錄是澳門日報每日版面閱讀器，抓取範圍為指定日期的正式報紙版面，不是即時新聞站。
+
+## 固定事實
+
+- 專案根目錄：`E:\sam\python-project\news\mdaily2026`
+- Python 環境：`E:\sam\python-project\.venv\Scripts\python.exe`
+- 網站版面入口：`https://www.macaodaily.com/column/YYYYMM/DD/colA01.html`
+- 澳門時區：`Asia/Macau`
+- 新聞目錄來源：`.macao-toc-all .macao-toc-item`
+- 內文來源：`#ozoom founder-content`
+- 預設生成頁面：`index.html`
+- 即時新聞參考來源：`https://www.modaily.cn`
+- 正式報紙參考來源：`https://www.macaodaily.com`
+
+## 資料與快取
+
+- `data/article_cache.json` 是文章快取。它不是 Agent 長期記憶檔案。
+- 指定日期圖片存於 `data/YYYYMMDD/img/`。
+- 已抓取文章以完整文章網址作為快取鍵。
+- 更新時應保留既有快取，不應只使用新抓到的文章覆蓋整份記憶。
+- 圖片 404 時應從快取移除失效元素，不應保留破圖網址或讓整次抓取失敗。
+- 抓取成功時以澳門日期為準，只保留最近 7 天的日期資料夾及日期可辨識的文章快取。
+
+## 顯示與 PWA
+
+- 桌面版使用左右版面目錄與內容閱讀模式。
+- 手機版使用卡片與全螢幕對話框閱讀模式。
+- `.macao-toc-item` 的版面標題使用可收合的標頭顯示，並附新聞篇數。
+- 各版標頭預覽圖取自日期版面頁 `img.paper-img-layout`，以 `data-layout-id` 對應版面。
+- 版面預覽需保留縮放控制與觸控 pinch/拖曳支援。
+- 手機內文畫面底部中央使用「本版其他新聞」浮動按鈕開啟 Bottom Sheet 切換同版新聞。
+- GoTop 固定於右下角，內文滾動超過 150px 才顯示。
+- Bottom Sheet 開啟時應鎖定內容區滾動。
+- 每篇文章 footer 均須保留原文連結及中、英、葡三語版權聲明，桌面與手機閱讀皆顯示。
+- PWA 資源包括 `manifest.json`、`sw.js`、`icon-192.png`、`icon-512.png`。
+- PWA 檔案應透過 HTTP 伺服器提供，不建議把 Service Worker 相對於 `file://` 直接期待正常運作。
+- 驗證頁面的 PBKDF2 salt/hash 由 Python 產生；不要把密碼明文寫進輸出 HTML 或 JavaScript。簡易靜態驗證不是伺服器端安全邊界。
+
+## 排程
+
+- 每日更新批次檔：`run_mdaily.bat`
+- 排程設定批次檔：`setup_schedule.bat`
+- 工作排程名稱：`MDaily2026-AutoUpdate`
+- 預設執行時間：每天 09:00
+- 執行紀錄：`run_log.txt`
+
+## 常用指令
+
+抓取今天：
+
+```bat
+"E:\sam\python-project\.venv\Scripts\python.exe" "E:\sam\python-project\news\mdaily2026\fetch_mdaily.py"
+```
+
+補抓指定日期：
+
+```bat
+"E:\sam\python-project\.venv\Scripts\python.exe" "E:\sam\python-project\news\mdaily2026\fetch_mdaily.py" --date 2026-12-27
+```
+
+本機驗證：
+
+```bat
+cd /d E:\sam\python-project\news\mdaily2026
+"E:\sam\python-project\.venv\Scripts\python.exe" -m http.server 8086
+```
+
+## 修改規則
+
+- 修改抓取程式時，先用指定日期進行復現，再執行預設今天抓取。
+- 修改 HTML/PWA 時，優先保留既有版面目錄、桌面版、手機版和離線快取行為。
+- 不得把 `data/article_cache.json`、圖片或執行日誌提交為人工密鑰或敏感資料。
+- 修改抓取 selectors 前，先實際檢查網站回傳 HTML；不得只依內容猜測。

@@ -1,0 +1,12 @@
+# 本機環境與快取
+.venv/
+__pycache__/
+*.pyc
+
+# 本機密碼檔（請勿提交，改用 GitHub Actions secret MDAILY_PASSWORD）
+.mdaily_password
+
+# 執行紀錄與系統檔案
+run_log.txt
+Thumbs.db
+.DS_Store

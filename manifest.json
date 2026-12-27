@@ -1,0 +1,25 @@
+{
+  "name": "澳門日報",
+  "short_name": "澳門日報",
+  "description": "澳門日報按日期版面閱讀",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#174a73",
+  "lang": "zh-Hant-MO",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
