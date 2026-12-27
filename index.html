@@ -75,13 +75,18 @@ html.gate-ok #gateOverlay{display:none}
 .floating-actions .summary-fab.show{display:block}
 .sheet-backdrop{touch-action:none;position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;background:rgba(15,35,50,.38);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
 .sheet-backdrop.open{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s linear 0s}
-.bottom-sheet{width:100%;max-height:70vh;background:white;border-radius:18px 18px 0 0;padding:8px 12px env(safe-area-inset-bottom,12px);overflow:auto;box-shadow:0 -8px 24px rgba(0,0,0,.18);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);will-change:transform;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bottom-sheet{width:100%;max-height:70vh;background:white;border-radius:18px 18px 0 0;padding:0 12px env(safe-area-inset-bottom,12px);overflow:auto;box-shadow:0 -8px 24px rgba(0,0,0,.18);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);will-change:transform;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet-backdrop.open .bottom-sheet{transform:translateY(0)}
-.sheet-handle{width:44px;height:4px;border-radius:4px;background:#ccd5dc;margin:4px auto 8px;position:relative;cursor:grab;touch-action:none}
+.sheet-top{position:sticky;top:0;z-index:3;background:white;padding-top:8px;border-radius:18px 18px 0 0;touch-action:none}
+.sheet-handle{width:44px;height:4px;border-radius:4px;background:#ccd5dc;margin:0 auto 8px;position:relative;cursor:grab;touch-action:none}
 .sheet-handle::before{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-14px}
 .sheet-handle.grabbing{cursor:grabbing;background:#aab7c2}
 .sheet-header{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px;touch-action:none}.sheet-header h2{font-size:18px;margin:0;color:#253746}.sheet-header button{border:0;background:none;font-size:20px;color:#71808c;padding:6px;touch-action:auto}
-.sheet-list{display:grid;gap:6px;padding-bottom:12px}.sheet-item{border:0;border-bottom:1px solid #edf1f4;background:white;text-align:left;padding:13px 10px;border-radius:8px;color:#314555;font-size:16px;line-height:1.4}.sheet-item.active{background:#eaf2f7;color:#174a73;font-weight:700}
+.sheet-list{display:grid;gap:6px;padding:8px 0 14px}.sheet-item{border:0;border-bottom:1px solid #edf1f4;background:white;text-align:left;padding:13px 10px;border-radius:8px;color:#314555;font-size:16px;line-height:1.4}.sheet-item.active{background:#eaf2f7;color:#174a73;font-weight:700}
+.sheet-next{display:flex;flex-direction:column;gap:2px;align-items:flex-start;width:100%;margin:8px 0 2px;padding:13px 12px;border:1px dashed #c3d0da;border-radius:10px;background:#f6fafc;color:#174a73;text-align:left;cursor:pointer}
+.sheet-next-label{font-size:15px;font-weight:700}
+.sheet-next-title{font-size:12px;font-weight:400;color:#71808c}
+.sheet-next:active{background:#eaf2f7}
 @media(max-width:767px){.topbar{height:52px}.topbar h1{font-size:17px}.desktop{display:none}.mobile{display:block;padding-bottom:20px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:120px 1fr}.card-image{height:110px}.source{font-size:14px}}
 @media(min-width:768px){.mobile{display:none}}
 </style>
@@ -274,7 +279,7 @@ if(!panel)return;
 const editionIndex=Number(card.dataset.edition);
 const dialog=document.createElement('dialog');
 dialog.style.cssText='width:100vw;max-width:none;height:100vh;max-height:none;margin:0;border:0;padding:0;background:white;overflow:hidden';
-dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="summary-fab" id="summaryBtnMobile">AI 摘要</button><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div><div class="summary-card" id="summaryCardMobile"><button class="summary-close" id="closeSummaryCardMobile" aria-label="關閉摘要">×</button><div id="summaryCardBodyM"></div></div>';
+dialog.innerHTML='<div class="article-appbar"><button id="closeArticle">← 返回</button></div><article id="mobileArticle" style="height:calc(100vh - 57px);overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 100px"></article><div class="sheet-backdrop" id="editionSheetBackdrop"><aside class="bottom-sheet"><div class="sheet-top"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetEditionTitle"></h2><button id="closeEditionSheet" aria-label="關閉">×</button></div></div><div class="sheet-list" id="sheetArticleList"></div></aside></div><div class="floating-actions"><button class="summary-fab" id="summaryBtnMobile">AI 摘要</button><button class="quick-articles" id="openEditionSheet">本版其他新聞</button><button id="goTopArticle" aria-label="回到頂部">↑</button></div><div class="summary-card" id="summaryCardMobile"><button class="summary-close" id="closeSummaryCardMobile" aria-label="關閉摘要">×</button><div id="summaryCardBodyM"></div></div>';
 document.body.appendChild(dialog);dialog.showModal();
 const mobileArticle=dialog.querySelector('#mobileArticle');
 const backdrop=dialog.querySelector('#editionSheetBackdrop');
@@ -295,11 +300,14 @@ function showMobileArticle(targetId){
 
 const sheetPanel=backdrop.querySelector('.bottom-sheet');
 const sheetHandle=backdrop.querySelector('.sheet-handle');
-const sheetHeader=backdrop.querySelector('.sheet-header');
+const sheetTop=backdrop.querySelector('.sheet-top');
 let sheetDragging=false,sheetStartY=0,sheetDelta=0,sheetStartT=0;
+let currentEdition=editionIndex;
 
-function openEditionSheet(){
- const edition=editionQuickData[editionIndex];
+function renderSheet(index){
+ const edition=editionQuickData[index];
+ if(!edition)return;
+ currentEdition=index;
  sheetTitle.textContent=edition.title;
  sheetList.innerHTML='';
  edition.articles.forEach(article=>{
@@ -316,6 +324,33 @@ function openEditionSheet(){
   });
   sheetList.appendChild(button);
  });
+ const nextEdition=editionQuickData[index+1];
+ if(nextEdition){
+  const nextButton=document.createElement('button');
+  nextButton.type='button';
+  nextButton.className='sheet-next';
+  const label=document.createElement('span');
+  label.className='sheet-next-label';
+  label.textContent='下一版 →';
+  const sub=document.createElement('span');
+  sub.className='sheet-next-title';
+  sub.textContent=nextEdition.title+'（'+nextEdition.articles.length+' 篇）';
+  nextButton.appendChild(label);
+  nextButton.appendChild(sub);
+  nextButton.addEventListener('click',()=>{
+   const target=editionQuickData[index+1];
+   if(!target||!target.articles.length)return;
+   card.dataset.target=target.articles[0].id;
+   showMobileArticle(card.dataset.target);
+   renderSheet(index+1);
+   sheetPanel.scrollTop=0;
+  });
+  sheetList.appendChild(nextButton);
+ }
+}
+
+function openEditionSheet(){
+ renderSheet(editionIndex);
  sheetDragging=false;
  sheetPanel.style.transition='';
  sheetPanel.style.transform='';
@@ -368,7 +403,7 @@ function sheetDragEnd(event){
  }
 }
 
-[sheetHandle,sheetHeader].forEach(element=>{
+[sheetHandle,sheetTop].forEach(element=>{
  if(!element)return;
  element.addEventListener('pointerdown',sheetDragStart);
  element.addEventListener('pointermove',sheetDragMove);

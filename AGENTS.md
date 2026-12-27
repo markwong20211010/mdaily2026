@@ -99,3 +99,8 @@ cd /d C:\src\gitprojects\mdaily2026
 - 過渡參數不可亂改：`.sheet-backdrop` 用 `opacity .3s` + `visibility 0s linear .3s`（關閉時延遲隱藏），`.bottom-sheet` 用 `transform .3s cubic-bezier(.32,.72,0,1)`，關閉態 `translateY(100%)`、`.open` 時 `translateY(0)`。
 - `.sheet-handle` 與 `.sheet-header` 為拖曳區（`touch-action:none`，各自 `pointerdown/move/up/cancel`）；拖動時 inline `transition:none` + `translateY(delta)` 跟手，放手時 `delta > 高度 25%` 或 `delta > 48px 且速度 > 0.5px/ms` 即關閉，否則彈回。
 - 拖曳區內的 `button`（如關閉 ×）不觸發拖曳；`.sheet-handle::before` 縱向擴大可點範圍，不需改 markup。
+### 標題吸頂與「下一版」
+
+- `.sheet-top`（包住 `.sheet-handle` + `.sheet-header`）是唯一 sticky 容器，`position:sticky; top:0; z-index:3; background:white`；`.bottom-sheet` 的 `padding` 改為 `0 12px …`，上下留白改由 `.sheet-top` 的 `padding-top` 與 `.sheet-list` 的 `padding` 提供，否則 sticky 會出現縫。
+- 拖曳區由 `[sheetHandle, sheetHeader]` 改為 `[sheetHandle, sheetTop]`，`sheet-top` 要保留 `touch-action:none`。
+- 「下一版」按鈕由 `renderSheet()` 在每次重建列表時追加到 `.sheet-list` 最後，文字取自 `editionQuickData[index+1].title` 與篇數；點擊後切換 `card.dataset.target` 到該版第一篇、`showMobileArticle()`、`renderSheet(index+1)`、`sheetPanel.scrollTop=0`，**sheet 保持打開**（可繼續挑文章）。最後一版（C05）不顯示該按鈕。
