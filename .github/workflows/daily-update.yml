@@ -2,11 +2,11 @@ name: 每日更新澳門日報版面
 
 on:
   schedule:
-    # 澳門／北京時間每天 08:10 執行（UTC 00:10）
-    # 選此時段的原因：DeepSeek 高峰時段為北京週一至週五 9:00-12:00、14:00-18:00，
-    # 其餘時段（含週末與法定節假日）為空閒時段，價格是高峰的一半；
-    # 08:10 起跑可在 9:00 前出好當日頁面，又完全落在空閒時段內。
-    - cron: "10 0 * * *"
+    # 澳門／北京時間每天 07:30 起跑（UTC 23:30 前一天）
+    # 用意：抓取排在 AI 摘要之前，先等報紙版面出來；整個流程仍落在 DeepSeek 空閒時段
+    # （高峰為北京週一至週五 9:00-12:00、14:00-18:00，其餘時段含週末與法定節假日為半價）
+    # 版面實際更新時間會記在 data/fetch_log.json，觀察一兩週後可再微調。
+    - cron: "30 23 * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,8 @@ jobs:
       MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
       MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-flash' }}
       MDAILY_LLM_LIMIT: "200"
+      # 只由 CI 記錄版面可見時間，避免本機手動執行污染觀察數據
+      MDAILY_TRACK_FETCH: "1"
     steps:
       - name: 取出程式碼
         uses: actions/checkout@v4
@@ -42,13 +44,20 @@ jobs:
       - name: 安裝依賴
         run: pip install -r requirements.txt
 
-      - name: 抓取今日版面並產生頁面
+      - name: 等待版面並抓取（未上線每 10 分鐘重試，最多 4 次）
         run: |
-          python fetch_mdaily.py || {
-            echo "首次抓取失敗（可能版面未上線），5 分鐘後重試一次";
-            sleep 300;
-            python fetch_mdaily.py;
-          }
+          for attempt in 1 2 3 4; do
+            if python fetch_mdaily.py; then
+              echo "第 ${attempt} 次抓取成功"
+              exit 0
+            fi
+            echo "第 ${attempt} 次未取到當日版面（可能未上線）"
+            if [ "$attempt" -lt 4 ]; then
+              sleep 600
+            fi
+          done
+          echo "四次皆未取到版面，請手動 Run workflow 補跑"
+          exit 1
 
       - name: 提交並推送變更
         run: |

@@ -19,6 +19,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
 SUMMARY_FILE = os.path.join(DATA_DIR, "summaries.json")
+FETCH_LOG_FILE = os.path.join(DATA_DIR, "fetch_log.json")
 LEGACY_CACHE_FILE = os.path.join(DATA_DIR, "memory.json")
 HTML_FILE = os.path.join(SCRIPT_DIR, "index.html")
 AUTH_CONFIG_FILE = "auth.json"
@@ -116,6 +117,39 @@ def save_cache(cache):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(CACHE_FILE, "w", encoding="utf-8") as handle:
         json.dump(cache, handle, ensure_ascii=False, indent=2)
+
+
+def macau_now():
+    try:
+        return datetime.now(ZoneInfo("Asia/Macau"))
+    except Exception:
+        return datetime.now()
+
+
+def record_fetch_log(target_date, article_count):
+    """記錄每日版面第一次成功抓到的澳門時間，用來觀察澳門日報實際更新時間，方便日後微調排程。"""
+    key = target_date.isoformat()
+    data = {}
+    if os.path.exists(FETCH_LOG_FILE):
+        try:
+            with open(FETCH_LOG_FILE, "r", encoding="utf-8") as handle:
+                data = json.load(handle) or {}
+        except Exception:
+            data = {}
+    if not isinstance(data, dict):
+        data = {}
+    entry = data.get(key) or {}
+    now_text = macau_now().strftime("%Y-%m-%d %H:%M:%S")
+    entry.setdefault("first_seen_at", now_text)
+    entry["last_run_at"] = now_text
+    entry["articles"] = article_count
+    entry["attempts"] = int(entry.get("attempts", 0)) + 1
+    data[key] = entry
+    data = {k: data[k] for k in sorted(data)[-30:]}
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(FETCH_LOG_FILE, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+    log("版面可見時間 {}（今日第 {} 次嘗試，{} 篇）".format(entry["first_seen_at"], entry["attempts"], article_count))
 
 
 def load_summaries():
@@ -924,6 +958,9 @@ def main():
     log("開始抓取澳門日報 {}".format(target_date.isoformat()))
     try:
         _, editions = scrape_day(target_date, cache)
+        article_count = sum(len(edition["articles"]) for edition in editions)
+        if os.environ.get("MDAILY_TRACK_FETCH") == "1":
+            record_fetch_log(target_date, article_count)
         if os.environ.get("MDAILY_SUMMARIZE") == "1":
             try:
                 import summarize_mdaily
@@ -933,7 +970,6 @@ def main():
                 log("AI 摘要步驟略過：{}".format(error))
         generate_html(target_date, editions)
         generate_pwa()
-        article_count = sum(len(edition["articles"]) for edition in editions)
         log("完成：{} 個版面，{} 篇新聞".format(len(editions), article_count))
         return 0
     except Exception as error:
