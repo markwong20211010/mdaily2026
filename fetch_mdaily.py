@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import struct
@@ -21,6 +22,7 @@ CACHE_FILE = os.path.join(DATA_DIR, "article_cache.json")
 SUMMARY_FILE = os.path.join(DATA_DIR, "summaries.json")
 FETCH_LOG_FILE = os.path.join(DATA_DIR, "fetch_log.json")
 LEGACY_CACHE_FILE = os.path.join(DATA_DIR, "memory.json")
+CACHE_SCHEMA = 2  # 2：文章圖片改存圖床絕對網址（不再下載到 data/*/img）
 HTML_FILE = os.path.join(SCRIPT_DIR, "index.html")
 AUTH_CONFIG_FILE = "auth.json"
 AUTH_TTL_DAYS = 7
@@ -100,17 +102,21 @@ def load_cache():
     if not os.path.exists(cache_path) and os.path.exists(LEGACY_CACHE_FILE):
         os.replace(LEGACY_CACHE_FILE, CACHE_FILE)
     if not os.path.exists(cache_path):
-        return {"articles": {}, "updated_at": None}
+        return {"articles": {}, "updated_at": None, "schema": CACHE_SCHEMA}
     try:
         with open(cache_path, "r", encoding="utf-8") as handle:
             data = json.load(handle)
         if not isinstance(data, dict):
-            return {"articles": {}, "updated_at": None}
+            return {"articles": {}, "updated_at": None, "schema": CACHE_SCHEMA}
         data.setdefault("articles", {})
+        if int(data.get("schema") or 1) < CACHE_SCHEMA:
+            log("快取格式升級（第 {} 版），重新解析全部文章以取得圖片網址".format(CACHE_SCHEMA))
+            data["articles"] = {}
+        data["schema"] = CACHE_SCHEMA
         return data
     except Exception as error:
         log("讀取長期記憶失敗，將重新建立快取: {}".format(error))
-        return {"articles": {}, "updated_at": None}
+        return {"articles": {}, "updated_at": None, "schema": CACHE_SCHEMA}
 
 
 def save_cache(cache):
@@ -217,53 +223,42 @@ def fetch_html(url):
     return response.text
 
 
-def download_image(url, folder):
-    if not url:
+IMAGE_CDN = "https://nginx-amrb.modaily.cn/amrb/epaper"
+
+
+def resolve_image_url(src, page_url):
+    """把文章內的相對圖片路徑轉成真正可用的圖床網址。
+
+    澳門日報文章頁的圖片是 ../../../pic/YYYYMM/DD/xxx_l.jpg；
+    相對 www.macaodaily.com 解析會得到 /pic/... 並回 404，
+    真正的檔案在 nginx-amrb.modaily.cn/amrb/epaper/pic/...（實測 200、無防盜鏈）。
+    """
+    if not src:
         return None
-    full_url = urljoin("https://www.macaodaily.com", url)
-    path_part = full_url.split("?", 1)[0].lower()
-    extension = os.path.splitext(path_part)[1]
-    if extension not in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
-        extension = ".jpg"
-    filename = hashlib.sha1(full_url.encode("utf-8")).hexdigest() + extension
-    local_path = os.path.join(folder, filename)
-    relative_path = "data/{}/img/{}".format(os.path.basename(os.path.dirname(folder)), filename)
-    if os.path.exists(local_path):
-        return relative_path
-    try:
-        response = SESSION.get(full_url, timeout=30)
-        response.raise_for_status()
-        with open(local_path, "wb") as handle:
-            handle.write(response.content)
-        return relative_path
-    except Exception as error:
-        log("圖片下載失敗: {} ({})".format(full_url, error))
+    src = src.strip()
+    if not src:
         return None
+    if src.startswith("//"):
+        return "https:" + src
+    if src.startswith("http://") or src.startswith("https://"):
+        return src
+    page_path = urlparse(page_url).path or "/"
+    merged = posixpath.normpath(posixpath.join(posixpath.dirname(page_path), src))
+    index = merged.find("/pic/")
+    if index >= 0:
+        return IMAGE_CDN + merged[index:]
+    return urljoin(page_url, src)
 
 
 def extract_article(url, image_folder, cache):
     cached = cache["articles"].get(url)
     if cached:
-        unique_elements = []
-        seen_image_urls = set()
+        kept = []
         for element in cached.get("elements", []):
-            if element.get("type") == "image":
-                source = element.get("src")
-                if source.startswith("http://") or source.startswith("https://"):
-                    source = download_image(source, image_folder)
-                elif source.startswith("data/"):
-                    local_path = os.path.join(SCRIPT_DIR, source.replace("/", os.sep))
-                    if not os.path.exists(local_path):
-                        source = None
-                if not source:
-                    continue
-                if source in seen_image_urls:
-                    continue
-                seen_image_urls.add(source)
-                element = dict(element)
-                element["src"] = source
-            unique_elements.append(element)
-        cached["elements"] = unique_elements
+            if element.get("type") == "image" and not str(element.get("src", "")).startswith("http"):
+                continue
+            kept.append(element)
+        cached["elements"] = kept
         return cached
 
     html = fetch_html(url)
@@ -279,19 +274,20 @@ def extract_article(url, image_folder, cache):
 
     elements = []
     seen_image_urls = set()
+
+    def add_image(node):
+        source = resolve_image_url(node.get("data-src") or node.get("src"), url)
+        if source and source not in seen_image_urls:
+            seen_image_urls.add(source)
+            elements.append({"type": "image", "src": source, "caption": node.get("alt") or ""})
+
     for node in founder.find_all(["p", "img"], recursive=True):
         if node.name == "img":
-            local_url = download_image(node.get("src"), image_folder)
-            if local_url and local_url not in seen_image_urls:
-                seen_image_urls.add(local_url)
-                elements.append({"type": "image", "src": local_url, "caption": ""})
+            add_image(node)
         elif node.name == "p":
             if node.find("img"):
                 for img in node.find_all("img"):
-                    local_url = download_image(img.get("src"), image_folder)
-                    if local_url and local_url not in seen_image_urls:
-                        seen_image_urls.add(local_url)
-                        elements.append({"type": "image", "src": local_url, "caption": ""})
+                    add_image(img)
                 continue
             text = node.get_text(" ", strip=True)
             if text:

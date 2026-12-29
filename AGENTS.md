@@ -115,3 +115,9 @@ cd /d C:\src\gitprojects\mdaily2026
 - 跟手回饋：`dialog.style.transform = translateX(deltaX)`（右滑橡筋上限 28px），放手時 `deltaX < -90` 或速度 `< -0.5px/ms` → `translateX(-100%)` 並在 210ms 後 `close()`；否則 `translateX(0)` 彈回。
 - sheet 開著時不觸發（交給 sheet 自己的拖曳與關閉）。
 - 動畫時間常數：離開 `.22s ease-out`、彈回 `.24s cubic-bezier(.32,.72,0,1)`。
+### 文章圖片（重要）
+
+- 圖片**不可**存本機 `data/*/img`：原寫法用 `urljoin("https://www.macaodaily.com", "../../../pic/...")` 會得到 `/pic/...` 並 404，圖片會被靜默丟棄（歷史上頁面因此 0 張正文圖）。
+- 正確圖床：`https://nginx-amrb.modaily.cn/amrb/epaper/pic/YYYYMM/DD/<檔名>`，實測無防盜鏈。由 `resolve_image_url()` 統一轉換，元素 `src` 直接存絕對網址。
+- 不要為了離線而把圖片下載進 repo：一天 40 版數百張、每張 200–400KB，git 歷史會爆。離線靠 service worker 首次瀏覽時快取。
+- `CACHE_SCHEMA` 升版代表文章快取要整批重解析，改動圖片欄位時要一起加。
