@@ -16,5 +16,11 @@
     "last_run_at": "2026-12-30 11:37:36",
     "articles": 226,
     "attempts": 1
+  },
+  "2026-12-31": {
+    "first_seen_at": "2026-12-31 11:47:17",
+    "last_run_at": "2026-12-31 11:47:17",
+    "articles": 186,
+    "attempts": 1
   }
 }
