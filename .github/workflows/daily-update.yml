@@ -22,12 +22,17 @@ jobs:
     timeout-minutes: 40
     env:
       PYTHONIOENCODING: utf-8
-      # AI 摘要：有 secret 才啟用；GitHub Models 已停用，這裡指向 OpenAI 兼容服務
-      # 可用 vars 覆寫：MDAILY_LLM_BASE_URL / MDAILY_LLM_MODEL
-      MDAILY_SUMMARIZE: ${{ secrets.MDAILY_LLM_TOKEN != '' && '1' || '0' }}
+      # AI 摘要：以下任何一個金鑰存在就啟用（先試 Gemini，再硅基流動、OpenRouter、DeepSeek）
+      # 想固定平台就設 repo 變數 MDAILY_LLM_PROVIDER（gemini / siliconflow / openrouter / deepseek / llm7）
+      MDAILY_SUMMARIZE: ${{ (secrets.GEMINI_API_KEY != '' || secrets.SILICONFLOW_API_KEY != '' || secrets.OPENROUTER_API_KEY != '' || secrets.MDAILY_LLM_TOKEN != '') && '1' || '0' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
-      MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
-      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-flash' }}
+      MDAILY_LLM_PROVIDER: ${{ vars.MDAILY_LLM_PROVIDER }}
+      # 只有填了才覆寫；留空就沿用所選平台的預設 base/model
+      MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL }}
       MDAILY_LLM_LIMIT: "200"
       # 只由 CI 記錄版面可見時間，避免本機手動執行污染觀察數據
       MDAILY_TRACK_FETCH: "1"

@@ -13,8 +13,14 @@ jobs:
     timeout-minutes: 10
     env:
       PYTHONIOENCODING: utf-8
+      # 把已設定的金鑰都帶進去，探針會逐一測每個平台能不能用
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}
-      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL || 'deepseek-flash' }}
+      MDAILY_LLM_PROVIDER: ${{ vars.MDAILY_LLM_PROVIDER }}
+      MDAILY_LLM_BASE_URL: ${{ vars.MDAILY_LLM_BASE_URL }}
+      MDAILY_LLM_MODEL: ${{ vars.MDAILY_LLM_MODEL }}
     steps:
       - name: 取出程式碼
         uses: actions/checkout@v4

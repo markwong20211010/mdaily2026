@@ -15,11 +15,18 @@
     workflow 設 MDAILY_SUMMARIZE=1 與 MDAILY_LLM_TOKEN，由 fetch_mdaily.py 在
     抓取後、生成 HTML 前自動呼叫 run()。
 
-環境變數：
-    MDAILY_LLM_TOKEN     API 金鑰；沒有時直接結束，不會令抓取失敗
-    MDAILY_LLM_BASE_URL  預設 https://api.deepseek.com/v1
-    MDAILY_LLM_MODEL     預設 deepseek-flash
-    MDAILY_LLM_LIMIT     單次最多處理篇數，預設 40
+環境變數（免費平台優先，設哪個用哪個，一個都沒有就跳過摘要）：
+    GEMINI_API_KEY        Google AI Studio 免費層
+    SILICONFLOW_API_KEY   硅基流動
+    OPENROUTER_API_KEY    OpenRouter（可用 :free 模型）
+    MDAILY_LLM_TOKEN      通用金鑰（配合 MDAILY_LLM_PROVIDER 指定平台時用）
+    MDAILY_LLM_PROVIDER   指定平台：gemini / siliconflow / openrouter / deepseek / llm7
+    MDAILY_LLM_BASE_URL   只在要接自建代理或未列出的兼容服務時填（填了就優先用它）
+    MDAILY_LLM_MODEL      覆寫模型名稱
+    MDAILY_LLM_LIMIT      單次最多處理篇數，預設 40
+
+多個平台同時設了金鑰時按 gemini → siliconflow → openrouter → deepseek 的次序試用，
+某個平台金鑰被拒、額度用完或連不上就自動切換到下一個，不會中斷整批摘要。
 """
 
 import argparse
@@ -41,6 +48,38 @@ DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_MODEL = "deepseek-flash"
 MAX_CHARS = 1800
 
+# 免費／低成本服務預設值：換平台只需提供對應的 key（或用 MDAILY_LLM_PROVIDER 指定）
+PROVIDERS = {
+    "gemini": {
+        "base": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-2.5-flash",
+        "keys": ["GEMINI_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "siliconflow": {
+        "base": "https://api.siliconflow.cn/v1",
+        "model": "Qwen/Qwen2.5-7B-Instruct",
+        "keys": ["SILICONFLOW_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "openrouter": {
+        "base": "https://openrouter.ai/api/v1",
+        "model": "deepseek/deepseek-chat-v3.1:free",
+        "keys": ["OPENROUTER_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "deepseek": {
+        "base": DEFAULT_BASE_URL,
+        "model": "deepseek-flash",
+        "keys": ["DEEPSEEK_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "llm7": {
+        "base": "https://api.llm7.io/v1",
+        "model": "default",
+        "keys": ["LLM7_API_KEY"],
+    },
+}
+PROVIDER_ORDER = ["gemini", "siliconflow", "openrouter", "deepseek", "llm7"]
+KEY_ENV_NAMES = ["GEMINI_API_KEY", "SILICONFLOW_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY", "LLM7_API_KEY", "MDAILY_LLM_TOKEN"]
+
+
 SYSTEM_PROMPT = (
     "你是澳門日報的新聞編輯助手。請用繁體中文（澳門用語）為讀者提煉一篇新聞。"
     "只輸出一個 JSON 物件，不要加任何解釋或 Markdown 標記，格式為："
@@ -61,6 +100,61 @@ def macau_now():
 
 def get_token():
     return (os.environ.get("MDAILY_LLM_TOKEN") or "").strip()
+
+
+def env_key(names):
+    for name in names:
+        value = (os.environ.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def build_candidates(model=None, base_url=None):
+    """回傳可用的服務清單 [{provider, base, model, token}]，按優先次序排列。
+
+    規則：
+    - 明確給了 --base-url（或 MDAILY_LLM_BASE_URL）就只試那個服務，用 MDAILY_LLM_TOKEN 或任一金鑰；
+    - 設了 MDAILY_LLM_PROVIDER 就只用該平台；
+    - 否則按 PROVIDER_ORDER 依次收集「有金鑰」的平台，llm7 免金鑰排在最後。
+    """
+    env_base = (base_url or os.environ.get("MDAILY_LLM_BASE_URL") or "").strip()
+    env_model = (model or os.environ.get("MDAILY_LLM_MODEL") or "").strip()
+    explicit = (os.environ.get("MDAILY_LLM_PROVIDER") or "").strip().lower()
+
+    if env_base:
+        return [{
+            "provider": explicit or "custom",
+            "base": env_base,
+            "model": env_model or DEFAULT_MODEL,
+            "token": env_key(["MDAILY_LLM_TOKEN"] + KEY_ENV_NAMES),
+        }]
+
+    names = [explicit] if explicit in PROVIDERS else PROVIDER_ORDER
+    candidates = []
+    for name in names:
+        preset = PROVIDERS[name]
+        token = env_key(preset["keys"])
+        # llm7 免金鑰但額度極緊，只有明確指定或提供 LLM7_API_KEY 時才用
+        if not token and not (name == "llm7" and explicit == "llm7"):
+            continue
+        candidates.append({
+            "provider": name,
+            "base": preset["base"],
+            "model": env_model or preset["model"],
+            "token": token,
+        })
+    return candidates
+
+
+def is_service_error(message):
+    """金鑰被拒、額度用完、連不上 → 換服務；其他錯誤只跳過這一篇。"""
+    text = (message or "").lower()
+    for marker in ("401", "403", "429", "quota", "invalid api key", "not valid", "unauthorized", "connection", "timed out", "timeout", "getaddrinfo", "ssl"):
+        if marker in text:
+            return True
+    return False
+
 
 
 def article_text(article, limit=MAX_CHARS):
@@ -116,26 +210,6 @@ def normalize(data):
     }
 
 
-def summarize_one(title, text, token, base_url, model):
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": "標題：{}\n\n正文：\n{}".format(title, text)},
-        ],
-        "temperature": 0.2,
-        "max_tokens": 500,
-    }
-    response = requests.post(
-        base_url.rstrip("/") + "/chat/completions",
-        headers={
-            "Authorization": "Bearer {}".format(token),
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        json=payload,
-        timeout=90,
-    )
 def call_model(title, text, token, base_url, model, strict=False):
     """呼叫模型並回傳原始文字內容（content），解析交給呼叫方。"""
     system = SYSTEM_PROMPT
@@ -187,12 +261,17 @@ def summarize_one(title, text, token, base_url, model):
 
 
 def run(limit=None, force=False, model=None, base_url=None):
-    """為快取內尚未有摘要的文章產生摘要，回傳本次新增數量。"""
-    token = get_token()
-    if not token:
-        raise RuntimeError("未設定 MDAILY_LLM_TOKEN（或 GITHUB_TOKEN），已跳過 AI 摘要")
-    model = model or os.environ.get("MDAILY_LLM_MODEL") or DEFAULT_MODEL
-    base_url = base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL
+    """為快取內尚未有摘要的文章產生摘要，回傳本次新增數量。
+
+    服務不可用（金鑰被拒／額度用完／連不上）會自動切換到下一個平台。
+    """
+    candidates = build_candidates(model=model, base_url=base_url)
+    if not candidates:
+        raise RuntimeError(
+            "未設定任何 AI 服務金鑰，已跳過 AI 摘要。"
+            "請在 repo secrets 加 GEMINI_API_KEY、SILICONFLOW_API_KEY 或 OPENROUTER_API_KEY 其中一個"
+            "（或用 MDAILY_LLM_TOKEN 配合 MDAILY_LLM_PROVIDER）"
+        )
     if limit is None:
         limit = int(os.environ.get("MDAILY_LLM_LIMIT") or 40)
 
@@ -224,41 +303,59 @@ def run(limit=None, force=False, model=None, base_url=None):
         log("沒有需要摘要的文章")
         return 0
 
-    log("準備摘要 {} 篇（model={}）".format(len(pending), model))
+    log("準備摘要 {} 篇；候選服務：{}".format(
+        len(pending), " → ".join("{}（{}）".format(c["provider"], c["model"]) for c in candidates)
+    ))
     added = 0
     unparsed = 0
+    current = 0
+    used = {}
+
     for index, (url, title, text) in enumerate(pending, 1):
-        raw = ""
-        try:
-            result, raw = summarize_one(title, text, token, base_url, model)
-        except Exception as error:
-            log("[{}/{}] 失敗：{}".format(index, len(pending), error))
-            if "401" in str(error) or "403" in str(error):
-                log("憑證被拒，停止本輪摘要")
+        while current < len(candidates):
+            cand = candidates[current]
+            try:
+                result, raw = summarize_one(title, text, cand["token"], cand["base"], cand["model"])
+            except Exception as error:
+                message = str(error)
+                log("[{}/{}] {} 失敗：{}".format(index, len(pending), cand["provider"], message))
+                if is_service_error(message):
+                    current += 1
+                    nxt = candidates[current]["provider"] if current < len(candidates) else "（沒有其他服務）"
+                    log("切換服務 → {}".format(nxt))
+                    continue
+                time.sleep(1.5)
                 break
-            time.sleep(1.5)
-            continue
-        if not result:
-            unparsed += 1
-            log("[{}/{}] 回應無法解析，略過：{} ｜開頭={}".format(
-                index, len(pending), title[:20], (raw or "")[:110].replace("\n", " ")
-            ))
-            continue
-        result["model"] = model
-        result["updated_at"] = macau_now().isoformat(timespec="seconds")
-        existing[url] = result
-        added += 1
-        log("[{}/{}] {}".format(index, len(pending), title[:24]))
-        time.sleep(0.4)
+            if not result:
+                unparsed += 1
+                log("[{}/{}] 回應無法解析，略過：{} ｜開頭={}".format(
+                    index, len(pending), title[:20], (raw or "")[:110].replace("\n", " ")
+                ))
+                break
+            result["model"] = cand["model"]
+            result["provider"] = cand["provider"]
+            result["updated_at"] = macau_now().isoformat(timespec="seconds")
+            existing[url] = result
+            used[cand["provider"]] = used.get(cand["provider"], 0) + 1
+            added += 1
+            log("[{}/{}] {}（{}）".format(index, len(pending), title[:24], cand["provider"]))
+            time.sleep(0.4)
+            break
+        else:
+            log("所有候選服務都不可用，停止本輪摘要")
+            break
 
     # 只保留快取仍在的文章，避免檔案無限增長
     pruned = {url: item for url, item in existing.items() if url in articles}
+    top_provider = max(used, key=used.get) if used else ""
+    top_model = next((c["model"] for c in candidates if c["provider"] == top_provider), "")
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(SUMMARY_FILE, "w", encoding="utf-8") as handle:
         json.dump(
             {
                 "version": 1,
-                "model": model,
+                "provider": top_provider,
+                "model": top_model,
                 "updated_at": macau_now().isoformat(timespec="seconds"),
                 "articles": pruned,
             },
@@ -266,53 +363,39 @@ def run(limit=None, force=False, model=None, base_url=None):
             ensure_ascii=False,
             indent=2,
         )
-    log("完成：新增 {} 篇，無法解析 {} 篇，檔案共 {} 篇".format(added, unparsed, len(pruned)))
+    log("完成：新增 {} 篇，無法解析 {} 篇，檔案共 {} 篇{}".format(
+        added, unparsed, len(pruned),
+        "（" + "、".join("{} {}".format(k, v) for k, v in used.items()) + "）" if used else ""
+    ))
     return added
 
 
 def probe(model=None, base_url=None):
-    """診斷用：對多個候選請求組合逐一探測，印出狀態、內容類型、回應開頭與標頭。"""
-    token = get_token()
-    if not token:
-        log("沒有 token，無法探測")
+    """診斷用：依次探測每個候選服務，印出狀態與回應開頭，找出哪一個真的能用。"""
+    candidates = build_candidates(model=model, base_url=base_url)
+    if not candidates:
+        log("沒有任何候選服務：先設定 GEMINI_API_KEY / SILICONFLOW_API_KEY / OPENROUTER_API_KEY 或 MDAILY_LLM_TOKEN")
         return
-    model = model or os.environ.get("MDAILY_LLM_MODEL") or DEFAULT_MODEL
-    base = (base_url or os.environ.get("MDAILY_LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-    chat = base + "/chat/completions"
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": "回覆兩個字：測試"}],
-        "max_tokens": 20,
-    }
-    basic = {"Authorization": "Bearer {}".format(token), "Content-Type": "application/json", "Accept": "application/vnd.github+json"}
-    with_version = dict(basic)
-    with_version["X-GitHub-Api-Version"] = "2022-11-28"
-    with_ua = dict(basic)
-    with_ua["User-Agent"] = "mdaily2026/1.0"
-    cases = [
-        ("POST 基本", "POST", chat, basic, payload),
-        ("POST 加 API 版本標頭", "POST", chat, with_version, payload),
-        ("POST 加 User-Agent", "POST", chat, with_ua, payload),
-        ("GET /inference/models", "GET", base + "/inference/models", basic, None),
-        ("GET /catalog/models", "GET", "https://models.github.ai/catalog/models", basic, None),
-        ("GET 根路徑", "GET", base, basic, None),
-    ]
-    log("model={} token_prefix={} token_len={}".format(model, token[:4], len(token)))
-    for label, method, url, headers, data in cases:
+    for cand in candidates:
+        label = "{}（{}）".format(cand["provider"], cand["model"])
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        if cand["token"]:
+            headers["Authorization"] = "Bearer {}".format(cand["token"])
+        payload = {
+            "model": cand["model"],
+            "messages": [{"role": "user", "content": "回覆兩個字：測試"}],
+            "max_tokens": 20,
+        }
         try:
-            if method == "GET":
-                response = requests.get(url, headers=headers, timeout=45)
-            else:
-                response = requests.post(url, headers=headers, json=data, timeout=60)
-            body = response.text or ""
-            log("[{}] status={} type={} len={} url={}".format(
-                label, response.status_code, response.headers.get("content-type"), len(body), response.url
+            response = requests.post(cand["base"].rstrip("/") + "/chat/completions",
+                                     headers=headers, json=payload, timeout=60)
+            body = (response.text or "").replace("\n", " ")[:200]
+            log("{} status={} key={} body={}".format(
+                label, response.status_code,
+                "有" if cand["token"] else "無", body
             ))
-            log("  body=" + body[:200].replace("\n", " "))
-            if label == "POST 基本":
-                log("  headers=" + "; ".join("{}:{}".format(k, v) for k, v in list(response.headers.items())[:12]))
         except Exception as error:
-            log("[{}] 例外：{}".format(label, type(error).__name__))
+            log("{} 例外：{} {}".format(label, type(error).__name__, str(error)[:120]))
 
 
 def main():
@@ -321,7 +404,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="忽略既有摘要，全部重做")
     parser.add_argument("--model", help="覆寫模型名稱")
     parser.add_argument("--base-url", help="覆寫 API base url")
-    parser.add_argument("--probe", action="store_true", help="只發一個測試請求，印出狀態與回應，用來排查授權")
+    parser.add_argument("--probe", action="store_true", help="只探測各候選服務能不能用（會逐一印出狀態）")
     args = parser.parse_args()
     if args.probe:
         probe(model=args.model, base_url=args.base_url)
