@@ -16,17 +16,21 @@
     抓取後、生成 HTML 前自動呼叫 run()。
 
 環境變數（免費平台優先，設哪個用哪個，一個都沒有就跳過摘要）：
+    QINIU_API_KEY         七牛雲 Conatus 免費（實名後每日 1 億 Token，活動到 2027-01-31）
+    MODELSCOPE_API_KEY    ModelScope 魔搭免費推理（每日約 2000 次）
+    ZHIPU_API_KEY         智譜 BigModel（GLM-4.7-Flash 免費）
     GEMINI_API_KEY        Google AI Studio 免費層
-    GROQ_API_KEY          GroqCloud 免費層（每日 1000 次，快）
-    SILICONFLOW_API_KEY   硅基流動
+    OPENKYLIN_API_KEY     openKylin Token 中心（每日簽到送 Token）
+    SILICONFLOW_API_KEY   硅基流動（僅部分型號免費）
     OPENROUTER_API_KEY    OpenRouter（可用 :free 模型）
+    GROQ_API_KEY          GroqCloud 免費層（澳門被 Cloudflare 攔，排最後）
     MDAILY_LLM_TOKEN      通用金鑰（配合 MDAILY_LLM_PROVIDER 指定平台時用）
-    MDAILY_LLM_PROVIDER   指定平台：gemini / siliconflow / openrouter / deepseek / llm7
+    MDAILY_LLM_PROVIDER   指定平台：qiniu / modelscope / zhipu / gemini / openkylin / siliconflow / openrouter / deepseek / llm7 / groq
     MDAILY_LLM_BASE_URL   只在要接自建代理或未列出的兼容服務時填（填了就優先用它）
     MDAILY_LLM_MODEL      覆寫模型名稱
     MDAILY_LLM_LIMIT      單次最多處理篇數，預設 40
 
-多個平台同時設了金鑰時按 gemini → siliconflow → openrouter → deepseek 的次序試用，
+多個平台同時設了金鑰時按 qiniu → modelscope → zhipu → gemini → openkylin → siliconflow → openrouter → deepseek → llm7 → groq 的次序試用，
 某個平台金鑰被拒、額度用完或連不上就自動切換到下一個，不會中斷整批摘要。
 """
 
@@ -51,6 +55,26 @@ MAX_CHARS = 1800
 
 # 免費／低成本服務預設值：換平台只需提供對應的 key（或用 MDAILY_LLM_PROVIDER 指定）
 PROVIDERS = {
+    "qiniu": {
+        "base": "https://openai.qiniu.com/v1",
+        "model": "qiniu/conatus-free",
+        "keys": ["QINIU_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "modelscope": {
+        "base": "https://api-inference.modelscope.cn/v1",
+        "model": "ZhipuAI/GLM-4.7-Flash",
+        "keys": ["MODELSCOPE_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "zhipu": {
+        "base": "https://open.bigmodel.cn/api/paas/v4",
+        "model": "glm-4.7-flash",
+        "keys": ["ZHIPU_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "openkylin": {
+        "base": "https://llm-gateway.openkylin.top/v1",
+        "model": "qwen3.8-max",
+        "keys": ["OPENKYLIN_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
     "gemini": {
         "base": "https://generativelanguage.googleapis.com/v1beta/openai",
         "model": "gemini-2.5-flash-lite",
@@ -82,8 +106,13 @@ PROVIDERS = {
         "keys": ["LLM7_API_KEY"],
     },
 }
-PROVIDER_ORDER = ["gemini", "groq", "siliconflow", "openrouter", "deepseek", "llm7"]
-KEY_ENV_NAMES = ["GEMINI_API_KEY", "GROQ_API_KEY", "SILICONFLOW_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY", "LLM7_API_KEY", "MDAILY_LLM_TOKEN"]
+# 中國／澳門網絡可用、額度大的排前面；groq 在澳門被 Cloudflare 攔，排最後
+PROVIDER_ORDER = ["qiniu", "modelscope", "zhipu", "gemini", "openkylin", "siliconflow", "openrouter", "deepseek", "llm7", "groq"]
+KEY_ENV_NAMES = [
+    "QINIU_API_KEY", "MODELSCOPE_API_KEY", "ZHIPU_API_KEY", "OPENKYLIN_API_KEY",
+    "GEMINI_API_KEY", "SILICONFLOW_API_KEY", "OPENROUTER_API_KEY",
+    "DEEPSEEK_API_KEY", "GROQ_API_KEY", "LLM7_API_KEY", "MDAILY_LLM_TOKEN",
+]
 
 
 SYSTEM_PROMPT = (

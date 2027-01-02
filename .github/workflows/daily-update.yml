@@ -23,8 +23,12 @@ jobs:
     env:
       PYTHONIOENCODING: utf-8
       # AI 摘要：以下任何一個金鑰存在就啟用（先試 Gemini，再硅基流動、OpenRouter、DeepSeek）
-      # 想固定平台就設 repo 變數 MDAILY_LLM_PROVIDER（gemini / siliconflow / openrouter / deepseek / llm7）
-      MDAILY_SUMMARIZE: ${{ (secrets.GEMINI_API_KEY != '' || secrets.GROQ_API_KEY != '' || secrets.SILICONFLOW_API_KEY != '' || secrets.OPENROUTER_API_KEY != '' || secrets.MDAILY_LLM_TOKEN != '') && '1' || '0' }}
+      # 想固定平台就設 repo 變數 MDAILY_LLM_PROVIDER（qiniu / modelscope / zhipu / gemini / openkylin / siliconflow / openrouter / deepseek / llm7 / groq）
+      MDAILY_SUMMARIZE: ${{ (secrets.QINIU_API_KEY != '' || secrets.MODELSCOPE_API_KEY != '' || secrets.ZHIPU_API_KEY != '' || secrets.GEMINI_API_KEY != '' || secrets.GROQ_API_KEY != '' || secrets.SILICONFLOW_API_KEY != '' || secrets.OPENROUTER_API_KEY != '' || secrets.MDAILY_LLM_TOKEN != '') && '1' || '0' }}
+      QINIU_API_KEY: ${{ secrets.QINIU_API_KEY }}
+      MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+      ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+      OPENKYLIN_API_KEY: ${{ secrets.OPENKYLIN_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
@@ -76,3 +80,4 @@ jobs:
             git commit -m "chore: 更新澳門日報版面 $(date -u +%Y-%m-%d)"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
+
