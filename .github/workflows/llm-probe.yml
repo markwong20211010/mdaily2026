@@ -15,6 +15,7 @@ jobs:
       PYTHONIOENCODING: utf-8
       # 把已設定的金鑰都帶進去，探針會逐一測每個平台能不能用
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MDAILY_LLM_TOKEN: ${{ secrets.MDAILY_LLM_TOKEN }}

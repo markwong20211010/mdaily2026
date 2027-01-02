@@ -17,6 +17,7 @@
 
 環境變數（免費平台優先，設哪個用哪個，一個都沒有就跳過摘要）：
     GEMINI_API_KEY        Google AI Studio 免費層
+    GROQ_API_KEY          GroqCloud 免費層（每日 1000 次，快）
     SILICONFLOW_API_KEY   硅基流動
     OPENROUTER_API_KEY    OpenRouter（可用 :free 模型）
     MDAILY_LLM_TOKEN      通用金鑰（配合 MDAILY_LLM_PROVIDER 指定平台時用）
@@ -57,8 +58,13 @@ PROVIDERS = {
     },
     "siliconflow": {
         "base": "https://api.siliconflow.cn/v1",
-        "model": "Qwen/Qwen2.5-7B-Instruct",
+        "model": "THUDM/GLM-Z1-9B-0414",
         "keys": ["SILICONFLOW_API_KEY", "MDAILY_LLM_TOKEN"],
+    },
+    "groq": {
+        "base": "https://api.groq.com/openai/v1",
+        "model": "openai/gpt-oss-20b",
+        "keys": ["GROQ_API_KEY", "MDAILY_LLM_TOKEN"],
     },
     "openrouter": {
         "base": "https://openrouter.ai/api/v1",
@@ -76,8 +82,8 @@ PROVIDERS = {
         "keys": ["LLM7_API_KEY"],
     },
 }
-PROVIDER_ORDER = ["gemini", "siliconflow", "openrouter", "deepseek", "llm7"]
-KEY_ENV_NAMES = ["GEMINI_API_KEY", "SILICONFLOW_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY", "LLM7_API_KEY", "MDAILY_LLM_TOKEN"]
+PROVIDER_ORDER = ["gemini", "groq", "siliconflow", "openrouter", "deepseek", "llm7"]
+KEY_ENV_NAMES = ["GEMINI_API_KEY", "GROQ_API_KEY", "SILICONFLOW_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY", "LLM7_API_KEY", "MDAILY_LLM_TOKEN"]
 
 
 SYSTEM_PROMPT = (
