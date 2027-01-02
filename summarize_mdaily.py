@@ -53,7 +53,7 @@ MAX_CHARS = 1800
 PROVIDERS = {
     "gemini": {
         "base": "https://generativelanguage.googleapis.com/v1beta/openai",
-        "model": "gemini-2.5-flash",
+        "model": "gemini-2.5-flash-lite",
         "keys": ["GEMINI_API_KEY", "MDAILY_LLM_TOKEN"],
     },
     "siliconflow": {
