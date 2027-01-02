@@ -169,7 +169,11 @@ def build_candidates(model=None, base_url=None):
     candidates = []
     for name in names:
         preset = PROVIDERS[name]
-        token = env_key(preset["keys"])
+        keys = list(preset["keys"])
+        # 沒指定平台時，通用金鑰只用於 deepseek，免得拿別家的 key 去打七牛／魔搭白交 401
+        if not explicit and name != "deepseek":
+            keys = [k for k in keys if k != "MDAILY_LLM_TOKEN"]
+        token = env_key(keys)
         # llm7 免金鑰但額度極緊，只有明確指定或提供 LLM7_API_KEY 時才用
         if not token and not (name == "llm7" and explicit == "llm7"):
             continue
