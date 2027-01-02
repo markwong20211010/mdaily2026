@@ -28,5 +28,11 @@
     "last_run_at": "2027-01-01 11:53:42",
     "articles": 167,
     "attempts": 1
+  },
+  "2027-01-02": {
+    "first_seen_at": "2027-01-02 11:35:08",
+    "last_run_at": "2027-01-02 11:35:08",
+    "articles": 165,
+    "attempts": 1
   }
 }
